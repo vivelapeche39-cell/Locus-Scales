@@ -2417,7 +2417,7 @@ body{margin:0;background:#000000 !important;color:var(--ink);font-family:system-
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.10';
+const APP_VERSION = '2026.09.01.6.11';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5775,6 +5775,13 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.11', date:'2026-11-29',
+    title:{ fr:'Recherche de gènes plus futée', en:'Smarter gene search' },
+    changes:{
+      fr:[ '✨ La recherche de gènes comprend maintenant les petites fautes de frappe (« lepoard » → Leopard), les noms de combos (« Highway » → Gravel + Yellowbelly, « Bumblebee », « Freeway »…) et une description complète collée (« Enchi Clown double het Desert Ghost Hypo »). Une option en haut de la liste montre ce qui sera ajouté ; un toucher ajoute tous les gènes avec le bon statut. Gratuit.',
+           '🧬 Correction : « double het A B » (aussi « triple het », « dh », « th ») veut dire porteur des deux gènes. Avant, le deuxième était lu comme visuel, dans la recherche comme dans l\'import.' ],
+      en:[ '✨ Gene search now understands small typos (« lepoard » → Leopard), combo names (« Highway » → Gravel + Yellowbelly, « Bumblebee », « Freeway »…) and a full pasted description (« Enchi Clown double het Desert Ghost Hypo »). An option at the top of the list shows what will be added; one tap adds every gene with the right status. Free.',
+           '🧬 Fix: « double het A B » (also « triple het », « dh », « th ») means carrier of both genes. Before, the second one was read as visual, in the search and in the import.' ] } },
   { version:'6.10', date:'2026-11-29',
     title:{ fr:'Noter l\'eau, le nettoyage et les selles d\'un jour passé', en:'Log water, cleaning and poop for an earlier day' },
     changes:{
@@ -9585,6 +9592,49 @@ function geneMissingHintHtml(query, sp){
   }
   return html;
 }
+// v6.11 — recherche « intelligente » (retours du 29 nov) : faute de frappe (« lepoard »), nom de combo (« Highway »)
+// ou description complète collée (« Enchi Clown double het Desert Ghost Hypo »). Réutilise le lecteur de l'import
+// (mêmes combos vérifiés, mêmes corrections d'une lettre). Rien n'est ajouté sans toucher l'option.
+function smartGeneSearch(query, sp, plainCount){
+  const q = String(query||'').trim();
+  if(q.length < 3 || typeof parseImportGenes!=='function') return null;
+  let p; try{ p = parseImportGenes(q, sp); }catch(e){ return null; }
+  const ids = Object.keys(p.genes||{}).filter(id=>{ const g = GENES.find(x=>x.id===id); return g && geneSpecies(g)===sp; });
+  if(!ids.length) return null;
+  const hasCombo = (p.combos||[]).some(c=>Object.keys(c.genes||{}).length);
+  const hasStatusWord = /(^|[^a-z])(het|super|poss|possible|visual|visuel|homo|\d{2,3} ?%)([^a-z]|$)/i.test(q);
+  // Une seule correspondance simple déjà visible dans la liste : pas besoin d'option en plus.
+  if(ids.length===1 && !hasCombo && !hasStatusWord && plainCount>0) return null;
+  return { genes: ids.map(id=>({ id, val:p.genes[id] })), combos:(p.combos||[]).filter(c=>Object.keys(c.genes||{}).length).map(c=>c.name), fixes:p.fixes||[], unknown:p.unknown||[] };
+}
+function smartGeneLabel(id, val){
+  const g = GENES.find(x=>x.id===id); if(!g) return escapeHtml(id);
+  const st = normalizeGeneEntry(val).status;
+  if((g.type==='incdom' || g.type==='dominant') && st==='single' && !(val && val.possible)) return escapeHtml(g.name);
+  return escapeHtml(g.name+' ('+geneEntryLabel(g, val)+')');
+}
+function smartGeneOptionHtml(sm){
+  const isEn = currentLang==='en';
+  const title = sm.combos.length
+    ? (isEn?'Combo ':'Combo ')+'« '+escapeHtml(sm.combos.map(c=>c.replace(/\b\w/g, m=>m.toUpperCase())).join(', '))+' »'
+    : sm.fixes.length && sm.genes.length===1 ? (isEn?'Did you mean':'Voulais-tu dire')+' « '+escapeHtml(sm.fixes[0].to)+' » ?'
+    : (isEn?'Add these genes':'Ajouter ces gènes');
+  const list = sm.genes.map(x=>smartGeneLabel(x.id, x.val)).join(' + ');
+  const extra = sm.unknown.length ? '<div style="font-size:12px;color:var(--ink-dim);margin-top:3px;">'+(isEn?'Not recognized: ':'Pas reconnu : ')+escapeHtml(sm.unknown.slice(0,5).join(', '))+'</div>' : '';
+  return '<div class="combo-opt combo-smart" data-smart="1" style="border:1px solid var(--gold);border-radius:8px;margin:4px 4px 8px;">'+
+    '<span class="combo-opt-main" style="display:block;"><b>✨ '+title+'</b><br/><span style="font-size:13.5px;">'+list+'</span>'+extra+'</span>'+
+    '<span class="opt-tag">'+(isEn?'tap to add':'toucher pour ajouter')+'</span></div>';
+}
+function bindSmartGeneOption(list, sex, sm, input){
+  const opt = list.querySelector('.combo-smart'); if(!opt) return;
+  opt.addEventListener('click', ()=>{
+    sm.genes.forEach(x=>{ addGene(sex, x.id, typeof x.val==='string' ? x.val : normalizeGeneEntry(x.val).status); if(typeof x.val==='object' && x.val) state[sex][x.id] = x.val; });
+    renderTags(sex);
+    if(input){ input.value = ''; }
+    list.classList.remove('open');
+    try{ showToast('✨ '+(currentLang==='en' ? sm.genes.length+' gene(s) added.' : sm.genes.length+' gène(s) ajouté(s).'), 'success'); }catch(e){}
+  });
+}
 function buildCombobox(sex){
   const isEn = currentLang==='en';
   const input = document.getElementById('input-'+sex);
@@ -9603,6 +9653,14 @@ function buildCombobox(sex){
     const pool = SEARCH_INDEX.filter(it=>geneSpecies(it.gene)===sp);
     const matches = q ? pool.filter(it=>it.name.toLowerCase().includes(q) || (!it.isSuper && (it.gene.aliases||[]).some(a=>a.toLowerCase().includes(q)))) : pool; // v5.64 — alias Morphpedia
     const catCount = (cat)=>GENES.filter(g=>geneSpecies(g)===sp && g.cat===cat).length;
+    const smart = smartGeneSearch(query, sp, matches.length); // v6.11
+    const smartHtml = smart ? smartGeneOptionHtml(smart) : '';
+    if(matches.length===0 && smart){
+      list.innerHTML = smartHtml;
+      list.classList.add('open');
+      bindSmartGeneOption(list, sex, smart, input);
+      return;
+    }
     if(matches.length===0){
       list.innerHTML = '<div class="combo-empty">'+(isEn?'No results for “':'Aucun résultat pour « ')+escapeHtml(query)+(isEn?'”.':' ».')+geneMissingHintHtml(query, sp)+'</div>'; // v5.91
       list.classList.add('open');
@@ -9620,9 +9678,10 @@ function buildCombobox(sex){
         '<span class="combo-opt-main"><input type="checkbox" class="combo-check" tabindex="-1" '+(isSelected?'checked':'')+'/>'+it.name+wobLink+'</span>'+
         '<span class="opt-tag">'+tag+'</span></div>';
     });
-    list.innerHTML = html;
+    list.innerHTML = smartHtml + html;
     list.classList.add('open');
-    list.querySelectorAll('.combo-opt').forEach(opt=>{
+    if(smart) bindSmartGeneOption(list, sex, smart, input);
+    list.querySelectorAll('.combo-opt[data-id]').forEach(opt=>{
       opt.addEventListener('click', ()=>{
         const gid = opt.dataset.id, status = opt.dataset.status;
         if(state[sex][gid] === status) delete state[sex][gid];
@@ -20395,6 +20454,7 @@ function parseImportGenes(text, species){
     });
   }
   const variants = importGeneVariants(species);
+  work = importExpandMultiHet(work, variants); // v6.11 — « double het Desert Ghost Hypo » = het pour les DEUX (avant : Hypo lu visuel)
   const pass = ()=> variants.forEach(({ g, n, sup })=>{
     const re = new RegExp(' (?:(\\d{2,3}) ?% ?)?((?:pos(?:s|sible)?|prob(?:able)?|ph) )?(het )?(super )?'+esc(n)+'(?= )','g');
     work = work.replace(re, (all, pct, pos, het, sp)=>{
@@ -20434,6 +20494,26 @@ function parseImportGenes(text, species){
     if(axi>=0){ unknown.splice(axi, 1); if(!Object.keys(genes).some(id=>/^axanthic/.test(id))) combos.push({ name:'axanthic', genes:{}, note:'axanthic' }); } // « VPI Axanthic » : la lignée est déjà trouvée, le mot restant n'est pas inconnu
   }
   return { genes, unknown, combos, fixes };
+}
+// v6.11 — « double het A B », « triple het A B C » (aussi dh / th / qh, dbl, trpl) : le « het » s'applique aux 2, 3 ou 4
+// gènes récessifs qui suivent. On réécrit en « het A het B » avant la lecture normale. S'arrête au premier mot qui n'est
+// pas un gène récessif (ou une liaison : and, et, &, +, /). Ne devine jamais : moins de gènes trouvés = on n'en ajoute pas.
+function importExpandMultiHet(work, variants){
+  const counts = { double:2, dbl:2, dh:2, triple:3, trpl:3, th:3, quad:4, quadruple:4, qh:4 };
+  const recNames = variants.filter(v=>v.g.type==='recessive' && !v.sup).map(v=>v.n).sort((a,b)=>b.length-a.length);
+  return work.replace(/ (double|dbl|dh|triple|trpl|th|quad|quadruple|qh) (het )?((?:[a-z0-9]+ ?)+)/g, (all, word, het, rest)=>{
+    if(!het && !/^(dh|th|qh)$/.test(word)) return all; // « double » seul n'est pas un statut
+    const n = counts[word];
+    let tail = ' '+rest, out = '', found = 0;
+    while(found < n){
+      tail = tail.replace(/^ (and|et|&|\+|\/)(?= )/, '');
+      const hit = recNames.find(nm=>tail.startsWith(' '+nm+' ') || tail===' '+nm);
+      if(!hit) break;
+      out += ' het '+hit; tail = tail.slice(hit.length+1); found++;
+    }
+    if(found < 2) return all;
+    return out + tail;
+  });
 }
 // Distance avec transposition (« peid » ↔ « pied » = 1)
 function importOsa(a, b){
