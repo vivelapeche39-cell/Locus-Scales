@@ -2417,7 +2417,7 @@ body{margin:0;background:#000000 !important;color:var(--ink);font-family:system-
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.09';
+const APP_VERSION = '2026.09.01.6.10';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5775,6 +5775,11 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.10', date:'2026-11-29',
+    title:{ fr:'Noter l\'eau, le nettoyage et les selles d\'un jour passé', en:'Log water, cleaning and poop for an earlier day' },
+    changes:{
+      fr:[ '📅 Le menu ⋯ d\'un bac ou d\'un terrarium a maintenant une date en haut (aujourd\'hui par défaut). Change-la pour noter un changement d\'eau, un nettoyage ou des selles d\'un jour passé, sans passer par la fiche. Gratuit.' ],
+      en:[ '📅 The ⋯ menu of a tub or terrarium now has a date at the top (today by default). Change it to log a water change, cleaning or poop for an earlier day, without opening the record. Free.' ] } },
   { version:'6.09', date:'2026-11-29',
     title:{ fr:'Porteur ou visuel en un toucher, et synchro débloquée', en:'Het or visual in one tap, and sync unstuck' },
     changes:{
@@ -16535,13 +16540,13 @@ function confirmLength(id){
 // l'individu — cohérent avec le nettoyage qui vit déjà là. Tous les champs optionnels sauf la date.
 // Changement d'eau — terrarium (15 sept, déplacé depuis la fiche individuelle). Juste une date,
 // pas de modale : un geste rapide comme c'était avant, mais rattaché au bac plutôt qu'à l'animal.
-function logTerrariumWaterChange(terrariumId){
+function logTerrariumWaterChange(terrariumId, dateOpt){
   const isEn = currentLang==='en';
   const te = getTerrarium(terrariumId);
   if(!te) return;
   if(!te.waterChanges) te.waterChanges = [];
   const entryId = 'twater_'+Date.now();
-  te.waterChanges.push({ id:entryId, date:localTodayStr() });
+  te.waterChanges.push({ id:entryId, date:dateOpt||localTodayStr() }); // v6.10
   saveElevage();
   // v3.12 — bouton Annuler (double-tap accidentel) ; l'historique complet est dans 🧹 Nettoyage.
   showToast('💧 '+(isEn?'Water change logged.':'Changement d\'eau noté.'), 'success', "deleteTerrariumWaterLog('"+terrariumId+"','waterChanges','"+entryId+"',true)");
@@ -16656,7 +16661,14 @@ function openEnclosureActions(where, snakeId){
   const half = 'flex:1;font-size:15px;padding:12px 8px;';
   const pair = (label, a, b)=>'<div style="margin-bottom:8px;"><div style="font-size:12px;color:var(--ink-dim);margin:0 0 4px;">'+label+'</div><div style="display:flex;gap:8px;">'+a+b+'</div></div>';
   const btn = (txt, act, st, cls)=>'<button class="'+(cls||'sc-btn')+'" style="'+st+'" onclick="enclosureAction('+w+',\''+snakeId+'\',\''+act+'\')">'+txt+'</button>';
+  // v6.10 — une date en haut du menu : eau, nettoyage et selles peuvent être notés pour un jour passé
+  // (retour d'une utilisatrice : le bouton 💩 notait toujours aujourd'hui).
+  const todayStr = localTodayStr();
+  const dateRow = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;"><label for="encl-date" style="font-size:13px;color:var(--ink-dim);white-space:nowrap;">📅 '+(isEn?'Date':'Date')+'</label>'+
+    '<input type="date" id="encl-date" value="'+todayStr+'" max="'+todayStr+'" style="flex:1;font-size:16px;padding:8px 10px;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:8px;color:var(--ink);"/></div>'+
+    '<div style="font-size:11.5px;color:var(--ink-dim);margin:-4px 0 10px;">'+(isEn?'Change it to log water, cleaning or poop for an earlier day.':'Change-la pour noter l\'eau, un nettoyage ou des selles d\'un jour passé.')+'</div>';
   showQuickModal('⋯ '+escapeHtml(snakeName(s)),
+    dateRow+
     btn('💧 '+(isEn?'Water change':'Changement d\'eau'), 'water', big)+
     pair('🧹 '+(isEn?'Cleaning':'Nettoyage'), btn(isEn?'Complete':'Complet', 'clean_complete', half, 'save-btn'), btn(isEn?'Partial':'Partiel', 'clean_partial', half))+
     pair('💩 '+(isEn?'Poop':'Selles'), btn(isEn?'Normal':'Normales', 'poop_ok', half), btn(isEn?'Abnormal…':'Anormales…', 'poop_bad', half))+
@@ -16668,12 +16680,15 @@ function openEnclosureActions(where, snakeId){
 }
 function enclosureAction(where, snakeId, act){
   const isEn = currentLang==='en';
-  const today = localTodayStr();
+  const realToday = localTodayStr();
+  const pickedDate = ((document.getElementById('encl-date')||{}).value||'').trim(); // v6.10
+  const today = (/^\d{4}-\d{2}-\d{2}$/.test(pickedDate) && pickedDate<=realToday) ? pickedDate : realToday;
+  const onDay = today===realToday ? '' : ' ('+today+')';
   const s = savedSnakes.find(x=>x.id===snakeId);
   closeQuickModal();
   const refresh = ()=>{ try{ renderRackGrid(); }catch(e){} try{ renderTerrariumList(); }catch(e){} try{ renderDashboard(); }catch(e){} };
   const rack = where.rackId ? getRack(where.rackId) : null, te = where.terrariumId ? getTerrarium(where.terrariumId) : null;
-  if(act==='water'){ if(rack) logRackTubWaterChange(where.rackId, where.row, where.tub); else if(te) logTerrariumWaterChange(te.id); return; }
+  if(act==='water'){ if(rack) logRackTubWaterChange(where.rackId, where.row, where.tub, today); else if(te) logTerrariumWaterChange(te.id, today); return; }
   if(act==='clean_complete' || act==='clean_partial'){
     const type = act==='clean_complete' ? 'complete' : 'partial';
     let list, entry;
@@ -16682,7 +16697,7 @@ function enclosureAction(where, snakeId, act){
     if(!list) return;
     list.push(entry); saveElevage(); refresh();
     window.__lastQuickClean = { list, id:entry.id };
-    showToast('🧹 '+(type==='complete'?(isEn?'Complete cleaning logged.':'Nettoyage complet noté.'):(isEn?'Partial cleaning logged.':'Nettoyage partiel noté.')), 'success', 'undoQuickClean()');
+    showToast('🧹 '+(type==='complete'?(isEn?'Complete cleaning logged':'Nettoyage complet noté'):(isEn?'Partial cleaning logged':'Nettoyage partiel noté'))+onDay+'.', 'success', 'undoQuickClean()');
     return;
   }
   if(act==='clean_more'){ if(rack) openSingleTubCleaningModal(where.rackId, where.row, where.tub); else if(te) openTerrariumCleaningModal(te.id); return; }
@@ -16694,7 +16709,7 @@ function enclosureAction(where, snakeId, act){
     const dId = 'def_'+Date.now()+'_'+s.id;
     s.health.defecations.push({ id:dId, date:today, note, abnormal: act==='poop_bad' || undefined });
     s.updatedAt = Date.now(); storage.save(savedSnakes); refresh();
-    showToast('💩 '+(act==='poop_bad'?(isEn?'Abnormal poop logged.':'Selles anormales notées.'):(isEn?'Poop logged.':'Selles notées.')), 'success', "undoDefecations("+JSON.stringify([s.id+'|'+dId]).replace(/"/g,"'")+")");
+    showToast('💩 '+(act==='poop_bad'?(isEn?'Abnormal poop logged':'Selles anormales notées'):(isEn?'Poop logged':'Selles notées'))+onDay+'.', 'success', "undoDefecations("+JSON.stringify([s.id+'|'+dId]).replace(/"/g,"'")+")");
     return;
   }
   if(act==='inshed'){ quickShedApply(snakeId, 'inshed'); return; }
@@ -28621,7 +28636,7 @@ function deleteTerrariumCleaning(terrariumId, cleaningId){
 // coup, cases à cocher) — celle-ci vise un seul bac précis, réutilise le même rack.tubCleanings.
 // Changement d'eau — bac de rack (15 sept, déplacé depuis la fiche individuelle). Même principe
 // que le nettoyage par bac : rattaché au bac, pas à l'animal.
-function logRackTubWaterChange(rackId, row, tub){
+function logRackTubWaterChange(rackId, row, tub, dateOpt){
   const isEn = currentLang==='en';
   const rack = getRack(rackId);
   if(!rack) return;
@@ -28629,7 +28644,7 @@ function logRackTubWaterChange(rackId, row, tub){
   const key = row+'|'+tub;
   if(!rack.tubWaterChanges[key]) rack.tubWaterChanges[key] = [];
   const entryId = 'twater_'+Date.now()+'_'+key;
-  rack.tubWaterChanges[key].push({ id:entryId, date:localTodayStr() });
+  rack.tubWaterChanges[key].push({ id:entryId, date:dateOpt||localTodayStr() }); // v6.10 — date choisie dans le menu ⋯
   saveElevage();
   // v3.12 — Annuler + historique supprimable dans 🧹 du bac (avant : aucun moyen de corriger un tap par erreur).
   showToast('💧 '+(isEn?'Water change logged.':'Changement d\'eau noté.'), 'success', "deleteRackTubWaterChange('"+rackId+"','"+key+"','"+entryId+"',true)");
