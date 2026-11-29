@@ -249,6 +249,11 @@ body{margin:0;background:#000000 !important;color:var(--ink);font-family:system-
 .tag-pill{display:flex;align-items:center;gap:8px;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:22px;padding:5px 6px 5px 12px;font-size:12.5px;}
 .tag-pill .status-btn{font-family:'Courier New',monospace;font-size:10px;background:var(--gold);color:#1a1409;border:none;border-radius:18px;padding:4px 9px;cursor:pointer;font-weight:600;letter-spacing:.3px;}
 .specimen.female .tag-pill .status-btn{background:var(--rust);color:#1c0d06;}
+.tag-pill .status-seg{display:inline-flex;gap:2px;}
+.tag-pill .status-seg .status-btn{background:transparent;color:var(--gold);border:1px solid var(--gold);opacity:.75;}
+.tag-pill .status-seg .status-btn.on{background:var(--gold);color:#1a1409;opacity:1;}
+.specimen.female .tag-pill .status-seg .status-btn{background:transparent;color:var(--rust);border-color:var(--rust);}
+.specimen.female .tag-pill .status-seg .status-btn.on{background:var(--rust);color:#1c0d06;}
 .tag-pill .rm{cursor:pointer;color:var(--ink-dim);font-size:14px;line-height:1;padding:0 2px;}
 .tag-pill .rm:hover{color:var(--ink);}
 .wob-link{text-decoration:none;font-size:11px;margin-left:5px;opacity:.75;}
@@ -2412,7 +2417,7 @@ body{margin:0;background:#000000 !important;color:var(--ink);font-family:system-
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.07';
+const APP_VERSION = '2026.09.01.6.09';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -4094,7 +4099,12 @@ function updateAuthUI(){
     if(signoutBtn) signoutBtn.style.display = 'none';
     return;
   }
-  if(currentUser){
+  if(currentUser && syncNeedsLogin){ // v6.09 — se reconnecter par-dessus, sans déconnexion (garde les changements en attente)
+    const nPend = pendingSyncCount();
+    statusEl.textContent = (isEn?'Your session expired. Sign in again with ':'Ta session a expiré. Reconnecte-toi avec ')+currentUser.email+(isEn?' to resume syncing':' pour reprendre la synchro')+(nPend>0 ? (isEn?' — your '+nPend+' change(s) stay on this phone.':' — tes '+nPend+' changement(s) restent sur ce téléphone.') : '.');
+    if(formEl) formEl.style.display = 'block';
+    if(signoutBtn) signoutBtn.style.display = 'none';
+  } else if(currentUser){
     statusEl.textContent = (isEn?'Signed in: ':'Connecté : ')+currentUser.email + (offlineIdentity ? (isEn?' — offline, session to renew':' — hors ligne, session à renouveler') : '');
     if(formEl) formEl.style.display = 'none';
     if(signoutBtn) signoutBtn.style.display = 'block';
@@ -4265,6 +4275,8 @@ async function handleAuthSignIn(){
   // suite à partir de la réponse de connexion elle-même, sans dépendre du timing du listener.
   if(res.data && res.data.session && res.data.session.user) currentUser = res.data.session.user;
   else if(res.data && res.data.user) currentUser = res.data.user;
+  syncNeedsLogin = false; offlineIdentity = false; // v6.09
+  try{ rememberIdentity(currentUser); }catch(e){}
   try{ updateAuthUI(); }catch(e){ console.warn('LOCUS: updateAuthUI a échoué', e); }
   synchroniserAvecServeur().then(()=>backfillMissingPhotoUrls());
 }
@@ -5763,6 +5775,18 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.09', date:'2026-11-29',
+    title:{ fr:'Porteur ou visuel en un toucher, et synchro débloquée', en:'Het or visual in one tap, and sync unstuck' },
+    changes:{
+      fr:[ '🧬 Les deux statuts d\'un gène sont maintenant affichés côte à côte sur son étiquette : « Porteur | Visuel » pour un récessif, « Visuel | Super » pour un co-dominant. Avant, il fallait deviner qu\'on pouvait toucher le statut pour le changer (ex. un Pied visuel het Albino). Dans la fiche, le calculateur et partout où on choisit des gènes. Gratuit.',
+           '🔐 Quand la session a expiré, la pastille de synchro dit maintenant « Reconnecte-toi pour synchroniser » au lieu de réessayer pour toujours. Un toucher ouvre la connexion avec ton courriel déjà rempli ; tes changements en attente restent sur le téléphone et partent dès que tu es reconnecté. Gratuit.' ],
+      en:[ '🧬 Both statuses of a gene now show side by side on its tag: « Carrier | Visual » for a recessive, « Visual | Super » for a co-dominant. Before, you had to guess that tapping the status changed it (e.g. a Pied visual het Albino). On the record, in the calculator and anywhere you pick genes. Free.',
+           '🔐 When your session has expired, the sync pill now says « Sign in again to sync » instead of retrying forever. One tap opens sign-in with your email already filled in; your waiting changes stay on the phone and are sent as soon as you are signed back in. Free.' ] } },
+  { version:'6.08', date:'2026-11-27',
+    title:{ fr:'Le logo LOCUS sur tes codes QR imprimés', en:'The LOCUS logo on your printed QR codes' },
+    changes:{
+      fr:[ '🏷 Les codes QR imprimés ont maintenant le logo LOCUS au centre : étiquette d\'un bac, « Étiquettes des bacs » d\'un rack, QR du rack, étiquette de bac de rongeurs et fiche imprimée. Le code est fabriqué avec une correction d\'erreur plus forte pour rester facile à scanner avec le logo. Gratuit.' ],
+      en:[ '🏷 Printed QR codes now have the LOCUS logo in the middle: single tub label, a rack\'s « Tub labels », rack QR, rodent bin label and printed sheet. The code is made with stronger error correction so it stays easy to scan with the logo. Free.' ] } },
   { version:'6.05', date:'2026-11-26',
     title:{ fr:'Alerte « sans repas » plus compréhensive', en:'A more understanding « without a meal » alert' },
     changes:{
@@ -9358,6 +9382,18 @@ function geneEntryLabel(gene, entry){
   return (norm.percent ? norm.percent+'% ' : t('possiblePrefix')+' ') + base;
 }
 
+// v6.09 — les deux statuts côte à côte (récessif : Porteur | Visuel ; co-dominant : Visuel | Super)
+// au lieu d'un seul bouton à bascule que personne ne devinait (retour d'une utilisatrice, 29 nov).
+function geneStatusSegHtml(gene, geneId, entry){
+  if(gene.type==='unknown') return '<button class="status-btn" data-g="'+geneId+'">'+geneEntryLabel(gene,entry)+'</button>';
+  const norm = normalizeGeneEntry(entry);
+  const opts = gene.type==='recessive' ? ['het','visual'] : ['single','homo'];
+  return '<span class="status-seg">'+opts.map(k=>{
+    const on = norm.status===k;
+    return '<button class="status-btn'+(on?' on':'')+'" data-g="'+geneId+'" data-s="'+k+'" aria-pressed="'+on+'">'+(on ? geneEntryLabel(gene,entry) : statusLabel(gene,k))+'</button>';
+  }).join('')+'</span>';
+}
+
 function superName(gene){ return gene.superLabel || ('Super '+gene.name); }
 
 // Marque un gène comme "Possible" (non confirmé), avec pourcentage optionnel connu de l'éleveur
@@ -9443,7 +9479,7 @@ function renderTags(sex){
     pill.className='tag-pill'+(norm.possible?' possible':'');
     const wobLink = wobUrl(geneId) ? '<a href="'+wobUrl(geneId)+'" target="_blank" rel="noopener" class="wob-link" title="'+(isEn?'Reference photos — World of Ball Pythons':'Photos de référence — World of Ball Pythons')+'">🔎</a>' : '';
     pill.innerHTML = '<span>'+gene.name+(gene.warning?' ⚠':'')+wobLink+'</span>'+
-      '<button class="status-btn" data-g="'+geneId+'">'+geneEntryLabel(gene,state[sex][geneId])+'</button>'+
+      geneStatusSegHtml(gene, geneId, state[sex][geneId])+
       '<button class="possible-btn" data-g="'+geneId+'" title="'+(isEn?'Mark/adjust as unconfirmed':'Marquer/ajuster comme non confirmé')+'">'+(norm.possible?'✎':'?')+'</button>'+
       '<span class="rm" data-g="'+geneId+'">×</span>';
     wrap.appendChild(pill);
@@ -9452,7 +9488,7 @@ function renderTags(sex){
     btn.addEventListener('click', ()=>{
       const g = btn.dataset.g, gene = GENES.find(x=>x.id===g);
       const norm = normalizeGeneEntry(state[sex][g]);
-      const nextStatus = otherStatus(gene, norm.status);
+      const nextStatus = btn.dataset.s || otherStatus(gene, norm.status); // v6.09 — choix direct (Het | Visuel)
       state[sex][g] = norm.possible ? { status:nextStatus, possible:true, percent:norm.percent } : nextStatus;
       renderTags(sex);
     });
@@ -15805,8 +15841,24 @@ function copyTransferShareUrl(id){
 function buildQrData(s){
   return location.origin + location.pathname + '?snake=' + encodeURIComponent(s.id);
 }
-function qrImageUrl(data, size){
-  return 'https://api.qrserver.com/v1/create-qr-code/?size='+size+'x'+size+'&data='+encodeURIComponent(data);
+function qrImageUrl(data, size, ecc){
+  return 'https://api.qrserver.com/v1/create-qr-code/?size='+size+'x'+size+(ecc?'&ecc='+ecc:'')+'&data='+encodeURIComponent(data);
+}
+// v6.08 — QR imprimé avec le logo LOCUS au centre (demande d'Alex, gratuit pour tous).
+// Correction d'erreur H (≈30 %) : le logo couvre environ 6 % de la surface, le code reste lisible.
+// cb = code JS appelé au chargement (ou à l'échec) de CHAQUE image (QR + logo), pour lancer l'impression.
+function qrLogoHtml(data, cssPx, cb){
+  const logo = location.origin + '/icons/icon-192.png';
+  const lp = Math.round(cssPx * 0.24), half = Math.round(lp / 2);
+  const ev = cb ? ' onload="'+cb+'" onerror="'+cb+'"' : '';
+  return '<span style="position:relative;display:inline-block;width:'+cssPx+'px;height:'+cssPx+'px;line-height:0;">'+
+    '<img src="'+qrImageUrl(data, Math.max(300, cssPx * 2), 'H')+'" alt="" style="width:'+cssPx+'px;height:'+cssPx+'px;"'+ev+'/>'+
+    '<img src="'+logo+'" alt="LOCUS" style="position:absolute;left:50%;top:50%;width:'+lp+'px;height:'+lp+'px;margin:-'+half+'px 0 0 -'+half+'px;border:3px solid #fff;border-radius:8px;background:#fff;box-sizing:content-box;"'+ev+'/>'+
+  '</span>';
+}
+// Lance l'impression quand n images ont fini de charger (QR + logo)
+function qrPrintCounterScript(n){
+  return '<script>var __n='+n+';function __l(){ if(--__n===0) setTimeout(function(){window.print();},150); }<\/script>';
 }
 // QR de rack (4 sept) — même principe que ?snake= pour un animal individuel, mais pour tout un
 // rack. Scanné par l'éleveur connecté (n'importe quelle méthode — caméra native ou dans l'app),
@@ -15828,8 +15880,8 @@ function printRackLabel(rackId){
     'h1{font-size:20px;margin:12px 0 4px;}'+
     'p{font-size:12px;color:#555;margin:2px 0;}'+
     '@media print{ body{padding:0;} }'+
-    '</style></head><body>'+
-    '<img src="'+qrImageUrl(buildRackQrData(rack), 200)+'" onload="window.print()"/>'+
+    '</style>'+qrPrintCounterScript(2)+'</head><body>'+
+    qrLogoHtml(buildRackQrData(rack), 200, '__l()')+
     '<h1>'+escapeHtml(rack.name)+'</h1>'+
     '<p>'+(isEn?'Scan to jump to Tour Mode, filtered to this rack':'Scanner pour ouvrir Mode Tournée, filtré sur ce rack')+'</p>'+
     '</body></html>'
@@ -15917,7 +15969,7 @@ function printTubLabel(id){
   const s = savedSnakes.find(x=>x.id===id);
   if(!s) return;
   const lines = tubLabelLines(s); // v5.69 — partagé avec l'impression de tout un rack
-  const imgHtml = labelFieldsPrefs.qr ? '<img src="'+qrImageUrl(buildQrData(s), 200)+'" onload="window.print()"/>' : '';
+  const imgHtml = labelFieldsPrefs.qr ? qrLogoHtml(buildQrData(s), 200, '__l()') : '';
   const win = window.open('', '_blank', 'width=420,height=520');
   win.document.write(
     '<html><head><title>'+t('labelTitlePrefix')+' '+escapeHtml(snakeName(s))+'</title><style>'+
@@ -15926,7 +15978,7 @@ function printTubLabel(id){
     'h1{font-size:20px;margin:12px 0 4px;}'+
     'p{font-size:12px;color:#555;margin:2px 0;}'+
     '@media print{ body{padding:0;} }'+
-    '</style></head><body>'+
+    '</style>'+(labelFieldsPrefs.qr ? qrPrintCounterScript(2) : '')+'</head><body>'+
     imgHtml+
     (labelFieldsPrefs.name ? '<h1>'+escapeHtml(snakeName(s))+'</h1>' : '')+
     (lines.length ? '<p>'+lines.map(escapeHtml).join(' — ')+'</p>' : '')+
@@ -15967,7 +16019,7 @@ function printRackTubLabels(rackId){
     const lines = tubLabelLines(s);
     const slot = (s.placement.row && s.placement.tub) ? (isEn?'Row ':'Rangée ')+s.placement.row+' · '+(isEn?'Tub ':'Bac ')+s.placement.tub : '';
     return '<div class="lb">'+
-      (withQr ? '<img src="'+qrImageUrl(buildQrData(s), 160)+'" onload="__l()" onerror="__l()"/>' : '')+
+      (withQr ? qrLogoHtml(buildQrData(s), 110, '__l()') : '')+
       (labelFieldsPrefs.name ? '<h1>'+escapeHtml(snakeName(s))+'</h1>' : '')+
       (lines.length ? '<p>'+lines.map(escapeHtml).join(' — ')+'</p>' : '')+
       (slot ? '<p class="slot">'+escapeHtml(rack.name)+' · '+slot+'</p>' : '')+
@@ -15985,7 +16037,7 @@ function printRackTubLabels(rackId){
     'p{font-size:11px;color:#444;margin:2px 0;}'+
     '.slot{color:#888;font-size:10px;}'+
     '@media print{ body{margin:0;} }'+
-    '</style><script>var __n='+(withQr?list.length:0)+';function __l(){ if(--__n===0) setTimeout(function(){window.print();},150); }<\/script></head><body><div class="grid">'+
+    '</style><script>var __n='+(withQr?list.length*2:0)+';function __l(){ if(--__n===0) setTimeout(function(){window.print();},150); }<\/script></head><body><div class="grid">'+
     cards+'</div></body></html>'
   );
   win.document.close();
@@ -16018,7 +16070,7 @@ function exportSnakeSheet(id, vetMode){
       (vetMode ? '' : '<tr><td>'+t('locationLabel')+'</td><td>'+placeLabel+'</td></tr>')+
       '<tr><td>'+t('fatherLabel')+'</td><td>'+(sire?escapeHtml(snakeName(sire)):t('unknownFather'))+'</td></tr>'+
       '<tr><td>'+t('motherLabel')+'</td><td>'+(dam?escapeHtml(snakeName(dam)):t('unknownMother'))+'</td></tr>';
-  const qrHtml = vetMode ? '' : '<img src="'+qrImageUrl(buildQrData(s), 140)+'" width="120" height="120"/>';
+  const qrHtml = vetMode ? '' : qrLogoHtml(buildQrData(s), 120, '');
 
   const win = window.open('', '_blank');
   win.document.write(
@@ -19256,6 +19308,29 @@ function itemsToPush(kind, arr, forceAll){
 // puis vidait la liste des modifications en attente — une modification faite hors ligne n'était donc
 // jamais renvoyée au cloud. Maintenant : chaque fiche n'est retirée de la file QUE si son envoi a réussi.
 var syncPushFailed = false;
+// v6.09 — session rejetée par le serveur (jeton expiré, compte introuvable) : avant, la pastille disait
+// « nouvel essai auto » pour toujours (une utilisatrice bloquée 15 jours). Maintenant on le détecte et on
+// demande de se reconnecter — SANS se déconnecter, ce qui effacerait les changements en attente.
+var syncNeedsLogin = false;
+async function checkAuthAfterPushFail(){
+  if(!sb || !currentUser || offlineIdentity || isDeviceOffline()) return;
+  try{
+    var r = await sb.auth.getUser();
+    if(r && r.error){
+      var er = r.error, msg = String(er.message||'');
+      var retryable = er.name==='AuthRetryableFetchError' || /fetch|network|timeout/i.test(msg);
+      if(!retryable && ((er.status>=400 && er.status<500) || /jwt|token|expired|session|not found|invalid/i.test(msg))) syncNeedsLogin = true;
+    } else if(r && r.data && r.data.user){ syncNeedsLogin = false; }
+  }catch(e){}
+  updateSyncPill();
+}
+function openReloginPrompt(){
+  try{
+    var em = document.getElementById('auth-email');
+    if(em && currentUser && currentUser.email && !em.value) em.value = currentUser.email;
+  }catch(e){}
+  openAuthModal();
+}
 var _pushRetryTimer = null;
 var _pullRetryTimer = null;
 var _lastPushToastAt = 0;
@@ -19321,6 +19396,7 @@ function updateSyncPill(){
     var offline = isDeviceOffline();
     var last = getLastSyncOkAt();
     var txt = offline ? (isEn ? '📴 Offline — sync paused' : '📴 Hors ligne — sync en pause')
+            : syncNeedsLogin ? (isEn ? '🔐 Sign in again to sync — tap here' : '🔐 Reconnecte-toi pour synchroniser — touche ici')
             : offlineIdentity ? (isEn ? '🔐 Session to renew — sync paused' : '🔐 Session à renouveler — sync en pause')
                       : (isEn ? '⚠️ Sync paused — retrying' : '⚠️ Sync en pause — nouvel essai auto');
     if(n > 0) txt += offline
@@ -19331,7 +19407,7 @@ function updateSyncPill(){
       el = document.createElement('div');
       el.id = 'sync-pill';
       el.setAttribute('role', 'status');
-      el.onclick = function(){ try{ if(isDeviceOffline()) openOfflineSavedInfo(); else retrySyncNow(); }catch(e){} }; // v5.56
+      el.onclick = function(){ try{ if(isDeviceOffline()) openOfflineSavedInfo(); else if(syncNeedsLogin) openReloginPrompt(); else retrySyncNow(); }catch(e){} }; // v5.56 / v6.09
       document.body.appendChild(el);
     }
     var bannerUp = !!document.getElementById('install-banner');
@@ -19339,7 +19415,7 @@ function updateSyncPill(){
       'background:#1c1612;color:var(--ink);border-radius:999px;padding:6px 12px;font-size:12px;line-height:1.35;box-shadow:0 4px 16px rgba(0,0,0,.5);cursor:pointer;' +
       'border:1px solid ' + (n > 0 ? 'var(--gold)' : 'var(--line)') + ';';
     el.textContent = txt;
-    el.title = isDeviceOffline() ? (isEn ? 'Tap for details' : 'Touche pour les détails') : (isEn ? 'Tap to retry now' : 'Touche pour réessayer maintenant');
+    el.title = isDeviceOffline() ? (isEn ? 'Tap for details' : 'Touche pour les détails') : syncNeedsLogin ? (isEn ? 'Tap to sign in again' : 'Touche pour te reconnecter') : (isEn ? 'Tap to retry now' : 'Touche pour réessayer maintenant');
   }catch(e){ /* l'affichage ne doit jamais casser la synchro */ }
 }
 // v5.56 — rappels à l'ouverture : (1) changements en attente depuis plus de 24 h et pas de réseau ;
@@ -19498,11 +19574,13 @@ async function pushAllUserData(forceAll){
   }
   if(allOk){
     syncPushFailed = false;
+    syncNeedsLogin = false;
     clearTimeout(_pushRetryTimer);
     markSyncOk();
   } else {
     syncPushFailed = true;
     schedulePushRetry();
+    try{ checkAuthAfterPushFail(); }catch(e){}
     var nowTs = Date.now();
     if(!isDeviceOffline() && nowTs - _lastPushToastAt > 300000){
       _lastPushToastAt = nowTs;
@@ -27051,8 +27129,8 @@ function printRodentBinLabel(binId){
     'h1{font-size:20px;margin:12px 0 4px;}'+
     'p{font-size:12px;color:#555;margin:2px 0;}'+
     '@media print{ body{padding:0;} }'+
-    '</style></head><body>'+
-    '<img src="'+qrImageUrl(buildRodentQrData(bin), 200)+'" onload="window.print()"/>'+
+    '</style>'+qrPrintCounterScript(2)+'</head><body>'+
+    qrLogoHtml(buildRodentQrData(bin), 200, '__l()')+
     '<h1>'+escapeHtml(bin.label)+'</h1>'+
     '<p>'+rodentSpeciesIconLabel(bin.species, isEn)+' — '+detail+(bin.room?' — '+escapeHtml(bin.room):'')+'</p>'+
     '</body></html>'
