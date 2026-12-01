@@ -2417,7 +2417,7 @@ body{margin:0;background:#000000 !important;color:var(--ink);font-family:system-
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.11';
+const APP_VERSION = '2026.09.01.6.12';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5775,6 +5775,11 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.12', date:'2026-12-01',
+    title:{ fr:'Résumé admin : choisir à qui écrire', en:'Admin summary: choose who to write to' },
+    changes:{
+      fr:[ '✉️ (Admin seulement) Dans le résumé admin, une case « Écrire à ce membre » sur chaque compte, un bouton « Copier les courriels cochés » et un raccourci pour cocher les membres sans visite depuis 30 jours. Les désabonnés et les comptes non confirmés ne peuvent jamais être cochés. Toujours en Cci.' ],
+      en:[ '✉️ (Admin only) In the admin summary, a « Write to this member » box on each account, a « Copy selected emails » button and a shortcut to check members with no visit in 30 days. Unsubscribed and unconfirmed accounts can never be checked. Always BCC.' ] } },
   { version:'6.11', date:'2026-11-29',
     title:{ fr:'Recherche de gènes plus futée', en:'Smarter gene search' },
     changes:{
@@ -38469,6 +38474,7 @@ async function openAdminOverview(){
     '</div>'+
     '<button class="sc-btn accent" style="width:100%;margin-bottom:6px;font-size:15px;" onclick="adminCopyEmails()">📋 '+(isEn?'Copy emails':'Copier les courriels')+' ('+adminMailableEmails().length+')</button>'+
     '<p style="font-size:12px;color:var(--ink-dim);margin:0 0 12px;">'+(isEn?'Confirmed accounts only, without unsubscribed ones or yours. Paste them in BCC.':'Comptes confirmés seulement, sans les désabonnés ni le tien. Colle-les en Cci.')+'</p>'+
+    '<div id="admin-pick-bar">'+adminPickBarHtml()+'</div>'+ // v6.12 — envoi à une sélection
     '<button class="sc-btn accent" style="width:100%;margin-bottom:12px;font-size:15px;" onclick="openAdminBrandImage()">🏷 '+(isEn?'Add the LOCUS logo to a screenshot':'Ajouter le logo LOCUS sur une capture')+'</button>'+ // v5.20
     '<div style="font-size:12px;color:var(--ink-dim);margin-bottom:6px;">🟢 '+(isEn?'has animals':'a des animaux')+' · 🟡 '+(isEn?'signed in, nothing entered':'connecté, rien entré')+' · ⚪ '+(isEn?'never signed in':'jamais connecté')+'</div>'+
     '<div id="admin-sort-bar">'+adminSortBarHtml()+'</div>'+ // v5.77
@@ -38495,7 +38501,7 @@ function adminSortBarHtml(){
       btn('visit', isEn?'👀 Last visit':'👀 Dernière visite')+
     '</div>';
 }
-function setAdminSort(mode){
+function setAdminSort(mode){ // v6.12 — la sélection ✉️ est gardée en changeant le tri
   adminSortMode = (mode==='signin' || mode==='visit') ? mode : 'signup';
   const bar = document.getElementById('admin-sort-bar'), list = document.getElementById('admin-users-list');
   if(bar) bar.innerHTML = adminSortBarHtml();
@@ -38512,6 +38518,7 @@ function adminUserRowsHtml(){
       // v5.77 — dernière visite = app rouverte avec la session gardée (rafraîchissement du jeton), pas seulement le mot de passe.
       '<div style="font-size:13px;color:var(--ink-dim);margin-top:2px;">👀 '+(isEn?'last visit ':'dernière visite ')+adminAgo(u.last_visit||u.last_sign_in_at)+'</div>'+
       '<div style="font-size:13px;margin-top:3px;">🐍 '+u.reptiles+' · 🤝 '+u.pairings+' · 🥚 '+u.clutches+(u.last_data_change?' · '+(isEn?'data changed ':'données modifiées ')+adminAgo(u.last_data_change):'')+'</div>'+
+      adminPickRowHtml(u, isEn)+ // v6.12
       // v3.76 — désabonnement des courriels (loi anti-pourriel) : coché = exclu de « Copier les courriels ».
       '<label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:'+(u.email_opt_out?'var(--rust)':'var(--ink-dim)')+';">'+
         '<input type="checkbox" '+(u.email_opt_out?'checked':'')+' onchange="adminSetEmailOptOut(\''+encodeURIComponent(u.email||'')+'\', this.checked)" style="width:20px;height:20px;"/>'+
@@ -38521,6 +38528,68 @@ function adminUserRowsHtml(){
 }
 // v3.76 — courriels pour un envoi groupé (Cci) : confirmés, non désabonnés, sans le compte admin lui-même.
 var adminUsersCache = [];
+// v6.12 — cocher les courriels à qui écrire (ex. membres qui ne reviennent plus), en plus de « Copier les courriels » (tous).
+// La sélection vit en mémoire seulement (rien en base) et ne prend jamais un désabonné, un non-confirmé ni le compte admin.
+var adminPicked = new Set();
+function adminCanMail(u){
+  const mine = (currentUser && currentUser.email || '').toLowerCase();
+  return !!(u && u.confirmed && !u.email_opt_out && u.email && u.email.toLowerCase()!==mine);
+}
+function adminPickRowHtml(u, isEn){
+  if(!adminCanMail(u)) return '';
+  const em = String(u.email).toLowerCase();
+  return '<label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;color:var(--gold);">'+
+    '<input type="checkbox" data-admin-pick="'+escapeHtml(encodeURIComponent(em))+'" '+(adminPicked.has(em)?'checked':'')+' onchange="adminTogglePick(this.getAttribute(\'data-admin-pick\'), this.checked)" style="width:22px;height:22px;"/>'+
+    '✉️ '+(isEn?'Write to this member':'Écrire à ce membre')+'</label>';
+}
+function adminPickBarHtml(){
+  const isEn = currentLang==='en';
+  const n = adminPickedEmails().length;
+  return '<div style="border:1px solid var(--gold);border-radius:12px;padding:10px;margin:0 0 12px;">'+
+    '<div style="font-size:14px;color:var(--ink);margin-bottom:8px;">✉️ <b>'+(isEn?'Selected: ':'Sélectionnés : ')+n+'</b></div>'+
+    '<button class="sc-btn'+(n?' accent':'')+'" style="width:100%;font-size:15px;margin-bottom:6px;" onclick="adminCopyPicked()"'+(n?'':' disabled')+'>📋 '+(isEn?'Copy selected emails':'Copier les courriels cochés')+' ('+n+')</button>'+
+    '<div style="display:flex;gap:6px;">'+
+      '<button class="sc-btn" style="flex:1;font-size:13.5px;padding:10px 6px;" onclick="adminPickInactive(30)">😴 '+(isEn?'Check: no visit 30 d+':'Cocher : sans visite 30 j+')+'</button>'+
+      '<button class="sc-btn" style="flex:1;font-size:13.5px;padding:10px 6px;" onclick="adminPickClear()">✖ '+(isEn?'Uncheck all':'Tout décocher')+'</button>'+
+    '</div></div>';
+}
+function adminPickedEmails(){
+  return adminUsersCache.filter(u=>adminCanMail(u) && adminPicked.has(String(u.email).toLowerCase())).map(u=>String(u.email).toLowerCase());
+}
+function adminRefreshPickUi(){
+  const bar = document.getElementById('admin-pick-bar'), list = document.getElementById('admin-users-list');
+  if(bar) bar.innerHTML = adminPickBarHtml();
+  if(list) list.innerHTML = adminUserRowsHtml();
+}
+function adminTogglePick(encEmail, on){
+  const em = decodeURIComponent(encEmail||'').toLowerCase();
+  if(!em) return;
+  if(on) adminPicked.add(em); else adminPicked.delete(em);
+  const bar = document.getElementById('admin-pick-bar'); if(bar) bar.innerHTML = adminPickBarHtml();
+}
+function adminPickInactive(days){
+  const lim = Date.now() - days*86400000;
+  adminUsersCache.forEach(u=>{
+    if(!adminCanMail(u)) return;
+    const last = Date.parse(u.last_visit || u.last_sign_in_at || '');
+    if(isNaN(last) || last < lim) adminPicked.add(String(u.email).toLowerCase());
+  });
+  adminRefreshPickUi();
+}
+function adminPickClear(){ adminPicked.clear(); adminRefreshPickUi(); }
+function adminCopyPicked(){
+  const isEn = currentLang==='en';
+  const list = adminPickedEmails();
+  if(!list.length){ showToast(isEn?'Check at least one member.':'Coche au moins un membre.', 'warning'); return; }
+  const text = list.join(',');
+  const ok = copyTextRobust(text);
+  showQuickModal('✉️ '+(isEn?'Selected emails':'Courriels cochés')+' ('+list.length+')',
+    '<p style="font-size:15px;color:var(--ink);margin:0 0 10px;line-height:1.5;">'+(ok
+      ? (isEn?'Copied. Paste them in the BCC field, never in To.':'Copiés. Colle-les dans le champ Cci, jamais dans À.')
+      : (isEn?'Copy blocked — select the text below and copy it.':'Copie bloquée — sélectionne le texte ci-dessous et copie-le.'))+'</p>'+
+    '<textarea readonly style="width:100%;min-height:150px;font-size:17px;line-height:1.6;padding:10px;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:8px;color:var(--ink);" onfocus="this.select()">'+escapeHtml(list.join('\n'))+'</textarea>'+
+    '<button class="sc-btn" style="width:100%;margin-top:10px;" onclick="openAdminOverview()">← '+(isEn?'Back to Admin':'Retour à Admin')+'</button>');
+}
 function adminMailableEmails(){
   const mine = (currentUser && currentUser.email || '').toLowerCase();
   return adminUsersCache.filter(u=>u.confirmed && !u.email_opt_out && u.email && u.email.toLowerCase()!==mine).map(u=>u.email);
