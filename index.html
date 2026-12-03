@@ -2417,7 +2417,7 @@ body{margin:0;background:#000000 !important;color:var(--ink);font-family:system-
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.12';
+const APP_VERSION = '2026.09.01.6.13';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -3912,6 +3912,27 @@ async function tryRecoverSession(){
       updateSyncPill();
       var isEn = currentLang==='en';
       showToast('🔐 '+(isEn?'Your session expired — sign in again. Your local data is kept.':'Ta session a expiré — reconnecte-toi. Tes données locales sont gardées.'), 'error');
+    } else if(!isDeviceOffline()){
+      // v6.13 — en ligne mais la librairie ne rend plus de session (ex. PC sorti de veille) : avant, on restait
+      // « connecté hors ligne » pour toujours et les appels au serveur partaient sans compte (erreur admin du 3 déc).
+      // On force le renouvellement avec le jeton gardé.
+      var rr = await sb.auth.refreshSession();
+      var s2 = rr && rr.data && rr.data.session;
+      if(s2 && s2.user){
+        currentUser = s2.user;
+        offlineIdentity = false;
+        syncNeedsLogin = false;
+        rememberIdentity(s2.user);
+        updateAuthUI();
+        updateSyncPill();
+        synchroniserAvecServeur();
+      } else {
+        var er2 = rr && rr.error, msg2 = String((er2 && er2.message) || '');
+        var retryable2 = !er2 || er2.name==='AuthRetryableFetchError' || /fetch|network|timeout/i.test(msg2);
+        if(!retryable2) syncNeedsLogin = true; // rejet réel : on demande de se reconnecter, SANS effacer les changements en attente (v6.09)
+        updateAuthUI();
+        updateSyncPill();
+      }
     } else {
       updateSyncPill();
     }
@@ -5775,6 +5796,11 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.13', date:'2026-12-03',
+    title:{ fr:'Session renouvelée toute seule', en:'Session renewed automatically' },
+    changes:{
+      fr:[ '🔐 Correction : après une mise en veille de l\'ordinateur, l\'app pouvait rester « connectée » alors que le serveur ne te reconnaissait plus (la synchro restait en pause). Maintenant, la session est renouvelée toute seule dès que tu reviens dans l\'app ; si c\'est impossible, l\'app te demande de te reconnecter, sans perdre tes changements. Gratuit.' ],
+      en:[ '🔐 Fix: after the computer went to sleep, the app could stay « signed in » while the server no longer recognized you (sync stayed paused). Now the session is renewed automatically as soon as you come back to the app; if that\'s not possible, the app asks you to sign in again, without losing your changes. Free.' ] } },
   { version:'6.12', date:'2026-12-01',
     title:{ fr:'Résumé admin : choisir à qui écrire', en:'Admin summary: choose who to write to' },
     changes:{
@@ -19675,7 +19701,9 @@ window.addEventListener('online', function(){
   setTimeout(function(){ try{ retrySyncNow(); }catch(e){} }, 1500);
 });
 document.addEventListener('visibilitychange', function(){
-  if(document.visibilityState === 'visible' && currentUser && !isDeviceOffline() && (syncPushFailed || countPendingSync() > 0)){
+  if(document.visibilityState === 'visible' && currentUser && offlineIdentity && !isDeviceOffline()){ // v6.13
+    setTimeout(function(){ try{ tryRecoverSession(); }catch(e){} }, 800);
+  } else if(document.visibilityState === 'visible' && currentUser && !isDeviceOffline() && (syncPushFailed || countPendingSync() > 0)){
     setTimeout(function(){ try{ retrySyncNow(); }catch(e){} }, 800);
   } else { updateSyncPill(); }
 });
@@ -38452,6 +38480,15 @@ async function openAdminOverview(){
   if(!isAdminUser || !sb || !currentUser) return;
   if(!navigator.onLine){ showToast(isEn?'Offline — the admin summary needs the network.':'Hors ligne — le résumé admin a besoin du réseau.', 'error'); return; }
   showQuickModal('📊 Admin', '<p style="font-size:14px;color:var(--ink-dim);">'+(isEn?'Loading…':'Chargement…')+'</p>');
+  // v6.13 — session à renouveler : on essaie d'abord ; si ça ne marche pas, on le dit clairement au lieu d'une erreur technique
+  if(offlineIdentity){ try{ await tryRecoverSession(); }catch(e){} }
+  let hasSession = false;
+  try{ hasSession = !!(await sb.auth.getSession()).data.session; }catch(e){}
+  if(offlineIdentity || !hasSession){
+    document.getElementById('quick-modal-body').innerHTML = '<div class="warn">'+(isEn?'Your session needs to be renewed. Sign in again to see the admin summary — your local data is kept.':'Ta session doit être renouvelée. Reconnecte-toi pour voir le résumé admin — tes données locales sont gardées.')+'</div>'+
+      '<button class="sc-btn accent" style="margin-top:12px;" onclick="closeQuickModal();openReloginPrompt();">'+(isEn?'🔐 Sign in again':'🔐 Me reconnecter')+'</button>';
+    return;
+  }
   const { data, error } = await sb.rpc('admin_overview');
   if(error || !data){
     document.getElementById('quick-modal-body').innerHTML = '<div class="warn">'+(isEn?'Could not load the summary: ':'Impossible de charger le résumé : ')+escapeHtml(error?error.message:'?')+'</div>';
