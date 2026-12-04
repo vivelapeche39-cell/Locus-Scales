@@ -2420,7 +2420,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.14';
+const APP_VERSION = '2026.09.01.6.15';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -4049,7 +4049,7 @@ if(sb){
       const u = currentUser;
       // v4.24 — attend que les données locales soient chargées (le script entier), puis vérifie à qui elles appartiennent
       setTimeout(()=>{ if(currentUser && currentUser.id===u.id) synchroniserAvecServeur().then(()=>backfillMissingPhotoUrls()); }, 0);
-      setTimeout(()=>{ try{ if(currentUser && currentUser.id===u.id){ maybeShowWelcomeInstallMessage(); renderFirstStepsCard(); renderShareNudgeCard(); renderWelcomeHero(); try{ updateQuickLogFab(); }catch(e){} } }catch(e){} }, 2500); // v5.83
+      setTimeout(()=>{ try{ if(currentUser && currentUser.id===u.id){ maybeShowWelcomeInstallMessage(); renderFirstStepsCard(); renderShareNudgeCard(); renderWelcomeHero(); try{ updateQuickLogFab(); }catch(e){} try{ applyStartTab(); }catch(e){} } }catch(e){} }, 2500); // v5.83 ; v6.15 écran d'ouverture
       setTimeout(()=>{ try{ applySimpleMode(); }catch(e){} }, 300); // v5.85 // la vérification du propriétaire est faite dans synchroniserAvecServeur (v4.25)
     }
   });
@@ -5800,6 +5800,13 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.15', date:'2026-12-04',
+    title:{ fr:'Choisir l\'écran d\'ouverture + « Non assignés » replié', en:'Choose the opening screen + « Not assigned » folded' },
+    changes:{
+      fr:[ '🏠 Nouveau réglage dans ☰ : « Ouvrir l\'app sur ». Choisis Agenda, Mes reptiles, Mes reptiles en photos (photo, nom et génétique de chaque animal) ou Élevage. L\'app s\'ouvre directement là.',
+           '📦 Le bloc « Non assignés » au-dessus des racks est maintenant replié sur une seule ligne. Touche-la pour le déplier quand tu veux placer tes animaux ; LOCUS se souvient de ton choix.' ],
+      en:[ '🏠 New setting in ☰: « Open the app on ». Pick Agenda, My reptiles, My reptiles as photos (photo, name and genetics of each animal) or Husbandry. The app opens right there.',
+           '📦 The « Not assigned » block above the racks is now folded into one line. Tap it to unfold it when you want to place your animals; LOCUS remembers your choice.' ] } },
   { version:'6.14', date:'2026-12-04',
     title:{ fr:'Carte de transfert avec code QR pour l\'acheteur', en:'Transfer card with a QR code for the buyer' },
     changes:{
@@ -28146,11 +28153,7 @@ function renderMaintBar(){
     (terrariums.some(maintTerrariumIsAquatic) ? pill('wq', '🧪 '+(isEn?'Water test':'Test d\'eau')) : '')+
     '</div>';
   // v4.45 — animaux sans place : bandeau avec le rangement automatique
-  const unplacedN = savedSnakes.filter(s=>snakeIsUnplaced(s) && snakeIsActiveForPlacement(s)).length;
-  if(unplacedN && maintMode!=='move') html += '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:8px 10px;border:1px dashed var(--gold);border-radius:10px;">'+
-    '<span style="font-size:14px;color:var(--ink);flex:1;min-width:160px;">📦 '+unplacedN+(isEn?' animal(s) to place.':' animal(s) à classer.')+'</span>'+
-    '<button type="button" class="sc-btn accent" onclick="openAutoPlaceModal()">🧭 '+(isEn?'Placement help…':'Aide au rangement…')+'</button>'+
-    '<button type="button" class="sc-btn" onclick="setMaintMode(\'move\')">🔀 '+(isEn?'One by one':'Un par un')+'</button></div>';
+  // v6.15 — bandeau retiré : le bloc « Non assignés » replié juste en dessous le remplace (demande de Balls Deep : moins de choses à l'ouverture)
   if(maintMode){
     const today = localTodayStr();
     if(!maintDate) maintDate = today;
@@ -29719,7 +29722,13 @@ function renderTerrariumList(){
     const card = document.createElement('div');
     card.className = 'terra-card terra-card-wide';
     card.style.borderStyle = 'dashed'; card.style.marginBottom = '14px';
-    card.innerHTML = '<div class="terra-card-head"><span style="font-weight:700;font-size:15px;color:var(--gold);">📦 '+(isEn?'Not assigned':'Non assignés')+' ('+unassignedAll.length+')</span></div>'+
+    // v6.15 — replié par défaut (une seule ligne) ; choix gardé sur l'appareil
+    const unOpen = unplacedBlockOpen();
+    if(!unOpen){
+      card.innerHTML = '<button type="button" id="unplaced-toggle" class="sc-btn" style="width:100%;text-align:left;font-size:15px;border:none;background:none;padding:2px 0;" onclick="toggleUnplacedBlock()">📦 <b style="color:var(--gold);">'+(isEn?'Not assigned':'Non assignés')+' ('+unassignedAll.length+')</b> <span style="color:var(--ink-dim);font-size:13px;">— '+(isEn?'tap to show and place them':'touche pour les afficher et les placer')+' ▾</span></button>';
+      (unBlock || wrap).appendChild(card);
+    } else {
+    card.innerHTML = '<div class="terra-card-head"><span style="font-weight:700;font-size:15px;color:var(--gold);">📦 '+(isEn?'Not assigned':'Non assignés')+' ('+unassignedAll.length+')</span><button type="button" id="unplaced-toggle" class="sc-btn" style="font-size:13px;" onclick="toggleUnplacedBlock()">▴ '+(isEn?'Fold':'Replier')+'</button></div>'+
       '<p class="terra-empty-note" style="font-size:14px;">'+(isEn?'These animals are in no rack tub and no terrarium yet.':'Ces animaux ne sont dans aucun bac de rack ni aucun terrarium.')+'</p>'+
       unplacedControlsHtml(UV, unassigned.length, unassignedAll.length, isEn);
     // v4.48 — en grille (plusieurs de large) au lieu d'une longue file; les 24 premiers, puis « tout afficher »
@@ -29751,7 +29760,13 @@ function renderTerrariumList(){
     helpBtn.textContent = '🧭 '+(isEn?'Placement help':'Aide au rangement');
     helpBtn.addEventListener('click', ()=>openAutoPlaceModal());
     card.appendChild(helpBtn);
+    const oneBtn = document.createElement('button'); // v6.15 — repris de l'ancien bandeau
+    oneBtn.className = 'sc-btn'; oneBtn.style.marginTop = '6px'; oneBtn.style.marginLeft = '6px';
+    oneBtn.textContent = '🔀 '+(isEn?'One by one':'Un par un');
+    oneBtn.addEventListener('click', ()=>setMaintMode('move'));
+    card.appendChild(oneBtn);
     (unBlock || wrap).appendChild(card);
+    }
   }
 
   if(terrariums.length===0){
@@ -35894,6 +35909,56 @@ function setUiFlag(name, on){
   if(on && !has){ list.push(name); saveDismissedBanners(list); try{ mirrorSnakesRemote(); }catch(e){} }
   else if(!on && has){ saveDismissedBanners(list.filter(x=>x!==name)); try{ mirrorSnakesRemote(); }catch(e){} }
 }
+// v6.15 — écran d'ouverture au choix (demande de Balls Deep : « ouvrir et juste voir mes animaux »). Gratuit (choix d'Alex).
+// Gardé dans la liste synchronisée des bannières fermées (drapeaux ui_start_*) → suit le compte, aucune colonne.
+// La vue Photos de Mes reptiles reste un choix de l'appareil (locus_mine_view_v1), comme avant.
+var START_TABS = [
+  { k:'dash', icon:'📋', fr:'Agenda', en:'Agenda' },
+  { k:'mine', icon:'🐍', fr:'Mes reptiles', en:'My reptiles' },
+  { k:'mine_photos', icon:'🖼', fr:'Mes reptiles en photos', en:'My reptiles as photos' },
+  { k:'elevage', icon:'🏠', fr:'Élevage (racks et terrariums)', en:'Husbandry (racks and terrariums)' },
+];
+function getStartTab(){
+  if(isBannerDismissed('ui_start_mine_photos')) return 'mine_photos';
+  if(isBannerDismissed('ui_start_mine')) return 'mine';
+  if(isBannerDismissed('ui_start_elevage')) return 'elevage';
+  return 'dash';
+}
+function startTabLabel(en){ const o = START_TABS.find(x=>x.k===getStartTab()) || START_TABS[0]; return en ? o.en : o.fr; }
+function setStartTab(k){
+  ['mine','mine_photos','elevage'].forEach(x=>setUiFlag('ui_start_'+x, x===k));
+  if(k==='mine_photos'){ try{ localStorage.setItem('locus_mine_view_v1','photos'); }catch(e){} }
+  try{ applySimpleMode(); }catch(e){}
+  openStartTabModal();
+  showToast('🏠 '+(currentLang==='en'?'LOCUS will open on: ':'LOCUS s\'ouvrira sur : ')+startTabLabel(currentLang==='en'), 'success');
+}
+function openStartTabModal(){
+  const isEn = currentLang==='en';
+  const cur = getStartTab();
+  showQuickModal('🏠 '+(isEn?'Open the app on':'Ouvrir l\'app sur'),
+    '<div id="start-tab-form" style="font-size:15px;line-height:1.5;">'+
+    '<p style="margin:0 0 10px;">'+(isEn?'Choose the screen LOCUS shows when you open it.':'Choisis l\'écran que LOCUS affiche quand tu l\'ouvres.')+'</p>'+
+    START_TABS.map(o=>'<button type="button" class="'+(o.k===cur?'save-btn':'sc-btn')+'" data-start="'+o.k+'" style="display:block;width:100%;text-align:left;margin:0 0 8px;font-size:15px;" onclick="setStartTab(\''+o.k+'\')">'+o.icon+' '+(isEn?o.en:o.fr)+(o.k===cur?' ✓':'')+'</button>').join('')+
+    '<p style="margin:6px 0 0;font-size:13px;color:var(--ink-dim);">'+(isEn?'« As photos » shows the photo, name and genetics of each animal. You can switch views anytime with the buttons at the top of My reptiles.':'« En photos » montre la photo, le nom et la génétique de chaque animal. Tu peux changer de vue en tout temps avec les boutons en haut de Mes reptiles.')+'</p>'+
+    '</div>');
+}
+var startTabDone = false, startTabUserPicked = false;
+document.addEventListener('click', ev=>{ try{ if(ev.target && ev.target.closest && ev.target.closest('.tab-btn, .subtab-btn')) startTabUserPicked = true; }catch(e){} }, true);
+function applyStartTab(){
+  if(startTabDone || startTabUserPicked) return;
+  const k = getStartTab();
+  if(k==='dash') return; // rien à faire ; on réessaie après la synchro (un autre appareil a pu le choisir)
+  try{ const q = new URLSearchParams(location.search); if(q.get('snake') || q.get('transfer') || q.get('demo') || q.get('share') || q.get('showcase')) { startTabDone = true; return; } }catch(e){}
+  const act = document.querySelector('.tab-btn.active');
+  if(act && act.getAttribute('data-tab')!=='dash'){ startTabDone = true; return; }
+  try{ const ov = document.getElementById('quick-modal-overlay'); if(ov && ov.style.display==='flex'){ return; } }catch(e){}
+  startTabDone = true;
+  if(k==='mine_photos'){ try{ localStorage.setItem('locus_mine_view_v1','photos'); }catch(e){} }
+  showTab(k==='mine_photos' ? 'mine' : k);
+}
+window.addEventListener('load', ()=>{ setTimeout(()=>{ try{ applyStartTab(); }catch(e){} }, 700); });
+function unplacedBlockOpen(){ try{ return localStorage.getItem('locus_unplaced_open_v1')==='1'; }catch(e){ return false; } }
+function toggleUnplacedBlock(){ try{ localStorage.setItem('locus_unplaced_open_v1', unplacedBlockOpen() ? '0' : '1'); }catch(e){} try{ renderTerrariumList(); }catch(e){} }
 function simpleModeActive(){
   if(isBannerDismissed('ui_show_all')) return false;
   if(isBannerDismissed('ui_simple_on')) return true;
@@ -35950,6 +36015,7 @@ function applySimpleMode(){
     h += item('🛡️','Valeur et assurance','Value and insurance',"showTab('valeur')");
     h += item('📜','Permis','Permits',"showTab('reglement')");
   }
+  h += item('🏠', 'Ouvrir l\'app sur : '+startTabLabel(false)+' (changer)', 'Open the app on: '+startTabLabel(true)+' (change)', 'openStartTabModal()'); // v6.15
   h += item('🧭', on?'Affichage : mode simple (changer)':'Affichage : tout (changer)', on?'Display: simple mode (change)':'Display: everything (change)', 'openSimpleModeModal()');
   box.innerHTML = h;
 }
