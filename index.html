@@ -2423,7 +2423,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.16';
+const APP_VERSION = '2026.09.01.6.17';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5803,6 +5803,15 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.17', date:'2026-12-05',
+    title:{ fr:'📷 Après un scan : la page de l\'animal, sans la liste', en:'📷 After a scan: the animal\'s page, no list' },
+    changes:{
+      fr:[ '📷 Quand tu scannes une étiquette, LOCUS ouvre maintenant une page juste pour cet animal : photo, nom, génétique, dernier repas, dernière mue et dernier poids, puis les gros boutons (repas, refus, en mue, selles, mue, poids, note). Plus de liste de tous tes animaux à défiler.',
+           '📖 Un bouton « Fiche complète » ouvre tout l\'historique de l\'animal.',
+           'Gratuit.' ],
+      en:[ '📷 When you scan a label, LOCUS now opens a page just for that animal: photo, name, genetics, last meal, last shed and last weight, then the big buttons (meal, refused, in shed, poop, shed, weight, note). No more list of all your animals to scroll.',
+           '📖 A « Full record » button opens the animal\'s whole history.',
+           'Free.' ] } },
   { version:'6.16', date:'2026-12-04',
     title:{ fr:'📷 Scanner tes étiquettes (même celles de MorphMarket)', en:'📷 Scan your labels (even your MorphMarket ones)' },
     changes:{
@@ -12443,6 +12452,16 @@ function openQuickLog(preId, fromScan){
   const isEn = currentLang==='en';
   quickLogSel = new Set(preId ? [preId] : []);
   quickLogFromScan = !!fromScan; // v6.16
+  // v6.17 — après un scan : page de l'animal seulement (demande de Balls Deep, option A), sans recherche ni liste
+  const scanSnake = (fromScan && preId) ? savedSnakes.find(x=>x.id===preId) : null;
+  if(scanSnake){
+    showQuickModal('📷 '+escapeHtml(snakeName(scanSnake)),
+      scanSnakeHeadHtml(scanSnake, isEn)+
+      '<div id="ql-actions"></div>'+
+      '<button type="button" class="save-btn" style="width:100%;font-size:16px;margin-top:12px;" onclick="closeQuickModal(); openLogbook(\''+scanSnake.id+'\')">📖 '+(isEn?'Full record':'Fiche complète')+'</button>');
+    renderQuickLogActions();
+    return;
+  }
   showQuickModal('＋ '+(isEn?'Log':'Noter'),
     (fromScan ? '' : '<button type="button" class="sc-btn" style="width:100%;font-size:15px;margin-bottom:10px;" onclick="openLabelScanner()">📷 '+(isEn?'Scan a label':'Scanner une étiquette')+'</button>')+ // v6.16
     '<div style="font-size:15px;font-weight:600;margin-bottom:8px;">'+(isEn?'For which animal(s)?':'Pour quel(s) animal(aux) ?')+'</div>'+
@@ -12450,6 +12469,36 @@ function openQuickLog(preId, fromScan){
     '<div id="ql-chips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;"></div>'+
     '<div id="ql-actions"></div>');
   renderQuickLogChips();
+}
+function scanDaysAgo(d, isEn){
+  if(!d) return '';
+  const t = new Date(String(d).slice(0,10)+'T12:00:00'); if(isNaN(t)) return '';
+  const n = Math.round((new Date(localTodayStr()+'T12:00:00') - t)/86400000);
+  if(n<=0) return isEn?'today':'aujourd\'hui';
+  if(n===1) return isEn?'yesterday':'hier';
+  return isEn ? n+' days ago' : 'il y a '+n+' j';
+}
+function scanSnakeHeadHtml(s, isEn){ // v6.17
+  try{ ensureSnakeMeta(s); }catch(e){}
+  const h = s.health || {}; const ev = (h.events||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+  const lastOf = ty=>ev.find(e=>e.type===ty);
+  const fed = lastOf('fed'), shed = lastOf('shed'), ref = lastOf('refused');
+  const w = (h.weights||[]).length ? h.weights[h.weights.length-1] : null;
+  let genes = ''; try{ if(s.genes && Object.keys(s.genes).length) genes = summarizeGenes(s.genes); }catch(e){}
+  let img = ''; try{ const ph = (s.photos||[])[0]; const src = ph ? photoSrc(ph) : ''; if(src) img = '<img src="'+escapeHtml(src)+'" alt="" style="width:76px;height:76px;object-fit:cover;border-radius:10px;flex:none;">'; }catch(e){}
+  const sexSym = s.sex==='male' ? '♂ ' : s.sex==='female' ? '♀ ' : '';
+  const row = (icon, label, val)=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:15px;"><span>'+icon+' '+label+'</span><span style="text-align:right;">'+val+'</span></div>';
+  const none = '<span style="color:var(--ink-dim);">—</span>';
+  const fedVal = fed ? escapeHtml(fed.date)+' <small style="color:var(--ink-dim);">('+scanDaysAgo(fed.date, isEn)+')</small>'+((ref && String(ref.date)>String(fed.date)) ? '<br><small style="color:var(--rust);">'+(isEn?'refused since: ':'refus depuis : ')+escapeHtml(ref.date)+'</small>' : '') : none;
+  return '<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px;">'+img+
+      '<div style="min-width:0;"><div style="font-size:19px;font-weight:700;">'+sexSym+escapeHtml(snakeName(s))+'</div>'+
+      (genes ? '<div style="font-size:14px;color:var(--gold);">'+escapeHtml(genes)+'</div>' : '')+
+      (s.animalId ? '<div style="font-size:12.5px;color:var(--ink-dim);">ID '+escapeHtml(s.animalId)+'</div>' : '')+'</div></div>'+
+    '<div style="margin-bottom:12px;">'+
+      row('🍽', isEn?'Last meal':'Dernier repas', fedVal)+
+      row('🐍', isEn?'Last shed':'Dernière mue', shed ? escapeHtml(shed.date)+' <small style="color:var(--ink-dim);">('+scanDaysAgo(shed.date, isEn)+')</small>' : none)+
+      row('⚖️', isEn?'Last weight':'Dernier poids', w ? escapeHtml(fmtWeight(w.value))+' <small style="color:var(--ink-dim);">('+escapeHtml(w.date||'')+')</small>' : none)+
+    '</div>';
 }
 function quickLogCandidates(){
   const q = ((document.getElementById('ql-search')||{}).value||'').trim().toLowerCase();
