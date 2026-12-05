@@ -2423,7 +2423,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.19';
+const APP_VERSION = '2026.09.01.6.20';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5803,6 +5803,17 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.20', date:'2026-12-05',
+    title:{ fr:'🧬 La lignée d\'un gène est gardée (ex. Black Pastel lignée Barnhart)', en:'🧬 A gene\'s line is kept (e.g. Black Pastel, Barnhart line)' },
+    changes:{
+      fr:[ '🧬 « Barnhart » n\'est plus effacé : l\'animal affiche maintenant « Black Pastel (lignée Barnhart) ». Morphpedia classe Barnhart, Liesen et VPI Satin comme des lignées prouvées du Black Pastel : même gène pour le calculateur, mais la lignée reste visible partout.',
+           '🔁 Les animaux déjà importés dont le nom contient « Barnhart » (ou « Liesen », « Satin ») et qui ont Black Pastel reçoivent la lignée automatiquement.',
+           '✏️ Dans la génétique d\'un animal, un petit menu « lignée » apparaît sur Black Pastel pour la choisir ou l\'enlever.',
+           'Gratuit.' ],
+      en:[ '🧬 « Barnhart » is no longer dropped: the animal now shows « Black Pastel (Barnhart line) ». Morphpedia lists Barnhart, Liesen and VPI Satin as proven Black Pastel lines: same gene for the calculator, but the line stays visible everywhere.',
+           '🔁 Animals already imported whose name contains « Barnhart » (or « Liesen », « Satin ») and that have Black Pastel get the line automatically.',
+           '✏️ In an animal\'s genetics, a small « line » menu appears on Black Pastel to pick or remove it.',
+           'Free.' ] } },
   { version:'6.19', date:'2026-12-05',
     title:{ fr:'📄 Import des étiquettes : plus d\'animaux reconnus', en:'📄 Label import: more animals recognized' },
     changes:{
@@ -9368,6 +9379,7 @@ function openStorageDetails(){
 }
 
 var savedSnakes = storage.load();
+setTimeout(()=>{ try{ applyGeneLinesFromNames(); }catch(e){} }, 0); // v6.20
 // tourSelection déclarée ici, très tôt (30 août) — cause racine trouvée via le journal de
 // diagnostic global : la fonction renderTourGrid() peut être appelée depuis une chaîne asynchrone
 // (synchroniserAvecServeur, déclenchée par la restauration de session au chargement), et si cet
@@ -9472,8 +9484,42 @@ function statusLabel(gene, key){
 // les futurs gènes ajoutés à la table. Stockage : soit une simple chaîne (confirmé, comme avant),
 // soit un objet {status, possible:true, percent:number|null}.
 function normalizeGeneEntry(entry){
-  if(entry && typeof entry==='object') return { status:entry.status, possible:!!entry.possible, percent: entry.percent!=null ? entry.percent : null };
-  return { status:entry, possible:false, percent:null };
+  if(entry && typeof entry==='object') return { status:entry.status, possible:!!entry.possible, percent: entry.percent!=null ? entry.percent : null, line: entry.line || null };
+  return { status:entry, possible:false, percent:null, line:null };
+}
+// v6.20 — lignées (affichage seulement ; le calculateur ne lit que status/possible/percent).
+// Source : Morphpedia, Black Pastel → « Proven Lines: Barnhart line, Liesen line, VPI Satin-Line ». Ne rien ajouter sans source.
+var GENE_LINES = { blackpastel: ['Barnhart', 'Liesen', 'VPI Satin'] };
+function makeGeneEntry(status, possible, percent, line){
+  if(!possible && !line) return status;
+  const o = { status };
+  if(possible){ o.possible = true; o.percent = percent!=null ? percent : null; }
+  if(line) o.line = line;
+  return o;
+}
+function geneLineLabel(line, isEn){ return line ? (isEn ? line+' line' : 'lignée '+line) : ''; }
+function geneLineFromText(geneId, text){
+  const lines = GENE_LINES[geneId]; if(!lines || !text) return null;
+  const t0 = String(text).toLowerCase();
+  if(/\bbarnhart\b/.test(t0) && lines.includes('Barnhart')) return 'Barnhart';
+  if(/\bliesen\b/.test(t0) && lines.includes('Liesen')) return 'Liesen';
+  if(/\bsatin\b/.test(t0) && lines.includes('VPI Satin')) return 'VPI Satin';
+  return null;
+}
+// Animaux déjà importés : « Barnhart black pastel … » dans le nom → lignée ajoutée (une seule fois, jamais écrasée).
+function applyGeneLinesFromNames(){
+  let n = 0;
+  (savedSnakes||[]).forEach(s=>{
+    if(!s || !s.genes) return;
+    Object.keys(GENE_LINES).forEach(gid=>{
+      if(!(gid in s.genes)) return;
+      const cur = normalizeGeneEntry(s.genes[gid]); if(cur.line) return;
+      const line = geneLineFromText(gid, [s.name, s.morph].filter(Boolean).join(' ')); if(!line) return;
+      s.genes[gid] = makeGeneEntry(cur.status, cur.possible, cur.percent, line); n++;
+    });
+  });
+  if(n){ try{ storage.save(savedSnakes); }catch(e){} }
+  return n;
 }
 function geneEntryLabel(gene, entry){
   const norm = normalizeGeneEntry(entry);
@@ -9507,7 +9553,7 @@ function toggleGenePossible(sex, geneId){
       ? gene.name+' is marked "possible"'+(norm.percent?' ('+norm.percent+'%)':'')+'.\n\nOK to confirm at 100% (removes the uncertainty).\nCancel to change the percentage.'
       : gene.name+' est marqué "possible"'+(norm.percent?' ('+norm.percent+'%)':'')+'.\n\nOK pour confirmer à 100% (retire l\'incertitude).\nAnnuler pour modifier le pourcentage.');
     if(confirmIt){
-      state[sex][geneId] = norm.status;
+      state[sex][geneId] = makeGeneEntry(norm.status, false, null, norm.line);
     } else {
       const pct = prompt(isEn
         ? 'New certainty percentage (e.g. 50, 66) — leave blank for a generic "Possible" without %:'
@@ -9515,7 +9561,7 @@ function toggleGenePossible(sex, geneId){
       if(pct===null) return;
       const trimmed = pct.trim();
       const n = trimmed==='' ? null : Math.max(1, Math.min(99, parseInt(trimmed,10)||0));
-      state[sex][geneId] = { status:norm.status, possible:true, percent:n };
+      state[sex][geneId] = makeGeneEntry(norm.status, true, n, norm.line);
     }
   } else {
     const pct = prompt(isEn
@@ -9524,7 +9570,7 @@ function toggleGenePossible(sex, geneId){
     if(pct===null) return;
     const trimmed = pct.trim();
     const n = trimmed==='' ? null : Math.max(1, Math.min(99, parseInt(trimmed,10)||0));
-    state[sex][geneId] = { status:norm.status, possible:true, percent:n };
+    state[sex][geneId] = makeGeneEntry(norm.status, true, n, norm.line);
   }
   renderTags(sex);
 }
@@ -9580,6 +9626,7 @@ function renderTags(sex){
     const wobLink = wobUrl(geneId) ? '<a href="'+wobUrl(geneId)+'" target="_blank" rel="noopener" class="wob-link" title="'+(isEn?'Reference photos — World of Ball Pythons':'Photos de référence — World of Ball Pythons')+'">🔎</a>' : '';
     pill.innerHTML = '<span>'+gene.name+(gene.warning?' ⚠':'')+wobLink+'</span>'+
       geneStatusSegHtml(gene, geneId, state[sex][geneId])+
+      (GENE_LINES[geneId] ? '<select class="gene-line-sel" data-g="'+geneId+'" title="'+(isEn?'Line':'Lignée')+'" style="font-size:12px;padding:2px 4px;margin-left:4px;background:var(--bg-panel-2);color:var(--ink);border:1px solid var(--line);border-radius:6px;"><option value="">'+(isEn?'line —':'lignée —')+'</option>'+GENE_LINES[geneId].map(l=>'<option value="'+l+'"'+(norm.line===l?' selected':'')+'>'+l+'</option>').join('')+'</select>' : '')+ // v6.20
       '<button class="possible-btn" data-g="'+geneId+'" title="'+(isEn?'Mark/adjust as unconfirmed':'Marquer/ajuster comme non confirmé')+'">'+(norm.possible?'✎':'?')+'</button>'+
       '<span class="rm" data-g="'+geneId+'">×</span>';
     wrap.appendChild(pill);
@@ -9589,12 +9636,15 @@ function renderTags(sex){
       const g = btn.dataset.g, gene = GENES.find(x=>x.id===g);
       const norm = normalizeGeneEntry(state[sex][g]);
       const nextStatus = btn.dataset.s || otherStatus(gene, norm.status); // v6.09 — choix direct (Het | Visuel)
-      state[sex][g] = norm.possible ? { status:nextStatus, possible:true, percent:norm.percent } : nextStatus;
+      state[sex][g] = makeGeneEntry(nextStatus, norm.possible, norm.percent, norm.line); // v6.20 — la lignée suit
       renderTags(sex);
     });
   });
   wrap.querySelectorAll('.possible-btn').forEach(btn=>{
     btn.addEventListener('click', ()=>{ toggleGenePossible(sex, btn.dataset.g); });
+  });
+  wrap.querySelectorAll('.gene-line-sel').forEach(sel=>{ // v6.20
+    sel.addEventListener('change', ()=>{ const g = sel.dataset.g, n0 = normalizeGeneEntry(state[sex][g]); state[sex][g] = makeGeneEntry(n0.status, n0.possible, n0.percent, sel.value||null); renderTags(sex); });
   });
   wrap.querySelectorAll('.rm').forEach(rm=>{
     rm.addEventListener('click', ()=>{ delete state[sex][rm.dataset.g]; renderTags(sex); });
@@ -11379,11 +11429,12 @@ function summarizeGenes(genes){
     if(!g) return;
     const norm = normalizeGeneEntry(genes[gid]);
     const pre = norm.possible ? (norm.percent ? norm.percent+'% ' : possWord()+' ') : '';
-    if(g.type==='recessive' && norm.status==='het'){ groups.het.push(pre+'het '+g.name); return; }
+    const ln = norm.line ? ' ('+geneLineLabel(norm.line, currentLang==='en')+')' : ''; // v6.20
+    if(g.type==='recessive' && norm.status==='het'){ groups.het.push(pre+'het '+g.name+ln); return; }
     if(g.type!=='recessive' && g.type!=='unknown' && norm.status==='homo'){
-      (norm.possible ? groups.pos : groups.sup).push(pre+superName(g)); return;
+      (norm.possible ? groups.pos : groups.sup).push(pre+superName(g)+ln); return;
     }
-    (norm.possible ? groups.pos : groups.vis).push(pre+g.name);
+    (norm.possible ? groups.pos : groups.vis).push(pre+g.name+ln);
   });
   return groups.sup.concat(groups.vis, groups.pos, groups.het).join(' ') || (currentLang==='en'?'No gene':'Aucun gène');
 }
@@ -19956,6 +20007,7 @@ async function synchroniserAvecServeur(){
       await pullAllUserData();
       // v4.58 — les fiches arrivées du serveur reçoivent aussi leur proie habituelle (dernier repas noté), puis on l'envoie
       try{ if(backfillPreyDefaults()>0) await pushAllUserData(); }catch(e){ console.warn('LOCUS: proie par défaut après synchro', e); }
+      try{ if(applyGeneLinesFromNames()>0) await pushAllUserData(); }catch(e){ console.warn('LOCUS: lignées', e); } // v6.20
       showToast('☁️ '+(currentLang==='en'?'Data refreshed from server.':'Données récupérées depuis le serveur.'), 'success');
     } else if(localHasData){
       await pushAllUserData(true); // 1ère connexion : rien n'est encore marqué "modifié", faut tout pousser
@@ -21158,6 +21210,7 @@ function parseImportGenes(text, species){
     const axi = unknown.findIndex(w=>/^(axanthic|axanthique|axantic|axan)$/.test(w));
     if(axi>=0){ unknown.splice(axi, 1); if(!Object.keys(genes).some(id=>/^axanthic/.test(id))) combos.push({ name:'axanthic', genes:{}, note:'axanthic' }); } // « VPI Axanthic » : la lignée est déjà trouvée, le mot restant n'est pas inconnu
   }
+  Object.keys(GENE_LINES).forEach(gid=>{ if(gid in genes){ const line = geneLineFromText(gid, text); if(line){ const n0 = normalizeGeneEntry(genes[gid]); genes[gid] = makeGeneEntry(n0.status, n0.possible, n0.percent, line); } } }); // v6.20 — « Barnhart » gardé comme lignée
   return { genes, unknown, combos, fixes };
 }
 // v6.11 — « double het A B », « triple het A B C » (aussi dh / th / qh, dbl, trpl) : le « het » s'applique aux 2, 3 ou 4
