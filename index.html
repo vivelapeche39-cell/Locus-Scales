@@ -545,6 +545,8 @@ body{margin:0;background:#000000 !important;color:var(--ink);font-family:system-
 
 .quicklog-fab{position:fixed;right:14px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:64;background:var(--gold);color:#1a140c;border:none;border-radius:999px;padding:12px 18px;font-size:16px;font-weight:700;box-shadow:var(--shadow);cursor:pointer;}
 @media (min-width: 761px){ .quicklog-fab{bottom:24px;right:24px;} }
+.quicklog-fab.scan-fab{right:132px;padding:12px 15px;} /* v6.16 */
+@media (min-width: 761px){ .quicklog-fab.scan-fab{right:142px;} }
 .ql-chip{font-size:15px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg-panel-2);color:var(--ink);cursor:pointer;}
 .ql-chip.on{background:var(--gold);color:#1a140c;border-color:var(--gold);font-weight:700;}
 .ql-ev{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border:1px solid var(--line);border-radius:10px;background:var(--bg-panel-2);color:var(--ink);font-size:13px;cursor:pointer;}
@@ -2362,6 +2364,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <div id="stats-overlay" role="dialog" aria-modal="true" aria-label="Statistiques" style="display:none;position:fixed;inset:0;z-index:120;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;"></div>
 
 <div id="toast-stack" class="toast-stack"></div>
+<button type="button" id="scan-fab" class="quicklog-fab scan-fab" style="display:none;" onclick="openLabelScanner()" aria-label="Scanner une étiquette" title="Scanner une étiquette">📷</button><!-- v6.16 -->
 <button type="button" id="quicklog-fab" class="quicklog-fab" style="display:none;" onclick="openQuickLog()"><span aria-hidden="true">＋</span> <span data-i18n="quickLogFab">Noter</span></button><!-- v5.95 -->
 
 <div class="modal-overlay" id="quick-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="quick-modal-title">
@@ -2420,7 +2423,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.15';
+const APP_VERSION = '2026.09.01.6.16';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5800,6 +5803,17 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.16', date:'2026-12-04',
+    title:{ fr:'📷 Scanner tes étiquettes (même celles de MorphMarket)', en:'📷 Scan your labels (even your MorphMarket ones)' },
+    changes:{
+      fr:[ '📷 Nouveau bouton Scanner, à côté de ＋ Noter : pointe la caméra vers l\'étiquette d\'un bac et la fenêtre ＋ Noter s\'ouvre avec le bon animal (repas, refus, mue, selles, poids…).',
+           '🏷 Tes étiquettes MorphMarket actuelles fonctionnent : la première fois qu\'un code est scanné, LOCUS demande de quel animal il s\'agit, puis s\'en souvient (sur tous tes appareils). C\'est un dépannage : il dépend des codes de MorphMarket, qui peuvent changer. LOCUS n\'est pas affilié à MorphMarket.',
+           '🔗 Les QR des étiquettes de bacs de LOCUS ouvrent maintenant aussi ＋ Noter avec l\'animal déjà choisi (le bouton Fiche ouvre la fiche complète).',
+           'Gratuit.' ],
+      en:[ '📷 New Scan button, next to ＋ Log: point the camera at a tub label and the ＋ Log window opens with the right animal (meal, refused, shed, poop, weight…).',
+           '🏷 Your current MorphMarket labels work: the first time a code is scanned, LOCUS asks which animal it is, then remembers it (on all your devices). It\'s a stopgap: it depends on MorphMarket\'s codes, which can change. LOCUS is not affiliated with MorphMarket.',
+           '🔗 LOCUS tub label QR codes now also open ＋ Log with the animal already picked (the Sheet button opens the full record).',
+           'Free.' ] } },
   { version:'6.15', date:'2026-12-04',
     title:{ fr:'Choisir l\'écran d\'ouverture + « Non assignés » replié', en:'Choose the opening screen + « Not assigned » folded' },
     changes:{
@@ -12282,6 +12296,140 @@ function renderGeneticHealthReport(){
 // 1 animal = mêmes fenêtres que la fiche (logAction, logInShed, quickLogDefecation, notes) ; plusieurs = repas, refus,
 // en mue et selles notés d'un coup (avec Annuler). Mue, poids et note : un animal à la fois (fenêtres détaillées).
 var quickLogSel = new Set();
+// ============ v6.16 — SCANNER D'ÉTIQUETTES (demande de Balls Deep, gratuit — choix d'Alex) ============
+// Caméra → QR. BarcodeDetector quand le navigateur l'a (Chrome Android, hors ligne) ; sinon jsQR (Apache-2.0)
+// chargé au besoin depuis jsDelivr (iPhone : connexion requise la 1re fois).
+// QR LOCUS (?snake=<id>) → l'animal. Tout autre code (ex. MorphMarket morphmarket.com/q/<code>/) → cherché dans
+// snakes.label_codes ; inconnu → « C'est quel animal ? », retenu (synchronisé). Aucune requête vers MorphMarket.
+var quickLogFromScan = false, lastScanLabelCode = null, scanStream = null, scanTimer = null, scanDetector = null, scanBusy = false, pendingLabelCode = null;
+function labelCodeFromText(txt){
+  txt = String(txt||'').trim();
+  if(!txt) return null;
+  try{
+    const u = new URL(txt);
+    const host = u.hostname.replace(/^www\./,'').toLowerCase();
+    const sid = u.searchParams.get('snake');
+    if(sid && (host.endsWith('locusscales.com') || host===location.hostname)) return { kind:'locus', id:sid };
+    const m = host==='morphmarket.com' && u.pathname.match(/^\/q\/([A-Za-z0-9_-]+)\/?$/);
+    if(m) return { kind:'code', code:'mm:'+m[1] };
+  }catch(e){}
+  return { kind:'code', code:'raw:'+txt.slice(0,300) };
+}
+function labelCodeShort(code, isEn){
+  if(!code) return '';
+  if(code.indexOf('mm:')===0) return (isEn?'MorphMarket code ':'Code MorphMarket ')+code.slice(3);
+  return code.slice(4, 60);
+}
+function snakeByLabelCode(code){ return savedSnakes.find(x=>Array.isArray(x.labelCodes) && x.labelCodes.includes(code)) || null; }
+function loadJsQR(){
+  if(window.jsQR) return Promise.resolve(true);
+  return new Promise(res=>{ const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'; sc.onload = ()=>res(!!window.jsQR); sc.onerror = ()=>res(false); document.head.appendChild(sc); });
+}
+function stopLabelScanner(){
+  if(scanTimer){ clearInterval(scanTimer); scanTimer = null; }
+  if(scanStream){ try{ scanStream.getTracks().forEach(tr=>tr.stop()); }catch(e){} scanStream = null; }
+  scanBusy = false;
+}
+function scanSetStatus(html){ const el = document.getElementById('scan-status'); if(el) el.innerHTML = html; }
+async function openLabelScanner(){
+  const isEn = currentLang==='en';
+  stopLabelScanner();
+  showQuickModal('📷 '+(isEn?'Scan a label':'Scanner une étiquette'),
+    '<video id="scan-video" playsinline muted autoplay style="width:100%;max-height:58vh;border-radius:10px;background:#000;object-fit:cover;"></video>'+
+    '<div id="scan-status" style="font-size:15px;margin:10px 0;text-align:center;">'+(isEn?'Starting the camera…':'Ouverture de la caméra…')+'</div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;">'+
+      '<button type="button" class="sc-btn" style="flex:1;font-size:15px;" onclick="closeQuickModal()">✕ '+(isEn?'Stop':'Arrêter')+'</button>'+
+      '<button type="button" class="sc-btn" style="flex:1;font-size:15px;" onclick="openQuickLog()">＋ '+(isEn?'Pick by name':'Choisir par nom')+'</button>'+
+    '</div>'+
+    '<p style="font-size:12.5px;color:var(--ink-dim);margin:10px 0 0;">'+(isEn?'Works with LOCUS labels and your MorphMarket labels. The camera image never leaves your phone.':'Fonctionne avec les étiquettes LOCUS et tes étiquettes MorphMarket. L\'image de la caméra ne quitte jamais ton téléphone.')+'</p>');
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    scanSetStatus('⚠️ '+(isEn?'This browser can\'t use the camera. Try Chrome or Safari, or pick the animal by name.':'Ce navigateur ne peut pas utiliser la caméra. Essaie Chrome ou Safari, ou choisis l\'animal par nom.')); return;
+  }
+  scanDetector = null;
+  try{ if('BarcodeDetector' in window){ const f = await window.BarcodeDetector.getSupportedFormats(); if(f.includes('qr_code')) scanDetector = new window.BarcodeDetector({ formats:['qr_code'] }); } }catch(e){ scanDetector = null; }
+  if(!scanDetector){
+    const ok = await loadJsQR();
+    if(!ok){ scanSetStatus('⚠️ '+(isEn?'The QR reader couldn\'t load (no connection?). Pick the animal by name for now.':'Le lecteur de QR n\'a pas pu se charger (pas de connexion ?). Choisis l\'animal par nom pour l\'instant.')); return; }
+  }
+  try{
+    scanStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' } }, audio:false });
+  }catch(e){
+    scanSetStatus('⚠️ '+(isEn?'Camera access refused. Allow the camera for this site in your browser settings, then try again.':'Accès à la caméra refusé. Autorise la caméra pour ce site dans les réglages du navigateur, puis réessaie.')); return;
+  }
+  const v = document.getElementById('scan-video');
+  if(!v){ stopLabelScanner(); return; }
+  v.srcObject = scanStream;
+  try{ await v.play(); }catch(e){}
+  scanSetStatus(isEn?'Point the camera at the QR code…':'Pointe la caméra vers le code QR…');
+  const cv = document.createElement('canvas'); const g = cv.getContext('2d', { willReadFrequently:true });
+  scanTimer = setInterval(async ()=>{
+    if(scanBusy || !scanStream || !v.videoWidth) return;
+    scanBusy = true;
+    try{
+      let txt = null;
+      if(scanDetector){ const r = await scanDetector.detect(v); if(r && r.length) txt = r[0].rawValue; }
+      else if(window.jsQR){
+        const w = Math.min(640, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth);
+        cv.width = w; cv.height = h; g.drawImage(v, 0, 0, w, h);
+        const r = window.jsQR(g.getImageData(0,0,w,h).data, w, h, { inversionAttempts:'dontInvert' }); if(r && r.data) txt = r.data;
+      }
+      if(txt){ stopLabelScanner(); try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){} return handleScannedLabel(txt); }
+    }catch(e){}
+    scanBusy = false;
+  }, 220);
+}
+function handleScannedLabel(txt){
+  const isEn = currentLang==='en';
+  const c = labelCodeFromText(txt);
+  if(!c){ return openLabelScanner(); }
+  if(c.kind==='locus'){
+    lastScanLabelCode = null;
+    const s = savedSnakes.find(x=>x.id===c.id);
+    if(!s){ closeQuickModal(); showToast('🔍 '+(isEn?'This label belongs to an animal that isn\'t in this account.':'Cette étiquette appartient à un animal qui n\'est pas dans ce compte.'), 'warning'); return; }
+    return isActiveSnake(s) ? openQuickLog(s.id, true) : (closeQuickModal(), openLogbook(s.id));
+  }
+  lastScanLabelCode = c.code;
+  const s = snakeByLabelCode(c.code);
+  if(s) return isActiveSnake(s) ? openQuickLog(s.id, true) : (closeQuickModal(), openLogbook(s.id));
+  openLinkLabelPicker(c.code);
+}
+function openLinkLabelPicker(code){
+  const isEn = currentLang==='en';
+  pendingLabelCode = code;
+  const cur = snakeByLabelCode(code);
+  showQuickModal('🏷 '+(isEn?'Which animal is this label?':'C\'est l\'étiquette de quel animal ?'),
+    '<p style="font-size:15px;margin:0 0 6px;">'+(cur
+      ? (isEn?'This label is linked to <b>'+escapeHtml(snakeName(cur))+'</b>. Pick the right animal to change it.':'Cette étiquette est reliée à <b>'+escapeHtml(snakeName(cur))+'</b>. Choisis le bon animal pour la changer.')
+      : (isEn?'LOCUS doesn\'t know this label yet. Pick the animal once and it will remember it, on all your devices.':'LOCUS ne connaît pas encore cette étiquette. Choisis l\'animal une fois, il s\'en souviendra, sur tous tes appareils.'))+'</p>'+
+    '<p style="font-size:12.5px;color:var(--ink-dim);margin:0 0 10px;">'+escapeHtml(labelCodeShort(code, isEn))+'</p>'+
+    '<input type="search" id="lbl-search" autocomplete="off" placeholder="'+(isEn?'Name, ID or gene…':'Nom, ID ou gène…')+'" oninput="renderLabelPick()" style="width:100%;font-size:16px;padding:10px;margin-bottom:10px;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:8px;color:var(--ink);"/>'+
+    '<div id="lbl-pick"></div>');
+  renderLabelPick();
+}
+function renderLabelPick(){
+  const isEn = currentLang==='en';
+  const box = document.getElementById('lbl-pick'); if(!box) return;
+  const q = normalizeHeaderKey(((document.getElementById('lbl-search')||{}).value)||'');
+  const list = savedSnakes.filter(x=>isActiveSnake(x) && !x.isSample).filter(x=>{
+    if(!q) return true; let g=''; try{ g = summarizeGenes(x.genes); }catch(e){}
+    return normalizeHeaderKey([snakeName(x), x.animalId||'', g].join(' ')).includes(q);
+  }).sort((a,b)=>((a.labelCodes||[]).length?1:0)-((b.labelCodes||[]).length?1:0) || String(snakeName(a)).localeCompare(String(snakeName(b)), undefined, {numeric:true}));
+  if(!list.length){ box.innerHTML = '<p style="color:var(--ink-dim);font-size:14px;">'+(isEn?'No animal matches.':'Aucun animal ne correspond.')+'</p>'; return; }
+  box.innerHTML = list.slice(0,80).map(x=>'<button type="button" class="sc-btn" data-lbl-snake="'+x.id+'" style="display:block;width:100%;text-align:left;padding:9px 12px;margin-bottom:6px;line-height:1.35;" onclick="linkLabelToSnake(\''+x.id+'\')">'+snakePickLabelHtml(x, isEn)+((x.labelCodes||[]).length?' <small style="color:var(--ink-dim);">🏷</small>':'')+'</button>').join('')+
+    (list.length>80 ? '<p style="color:var(--ink-dim);font-size:13px;">+'+(list.length-80)+' — '+(isEn?'type to narrow down':'tape pour raccourcir la liste')+'</p>' : '');
+}
+function linkLabelToSnake(id){
+  const isEn = currentLang==='en';
+  const code = pendingLabelCode; const s = savedSnakes.find(x=>x.id===id);
+  if(!code || !s) return;
+  savedSnakes.forEach(x=>{ if(Array.isArray(x.labelCodes) && x.labelCodes.includes(code) && x.id!==id) x.labelCodes = x.labelCodes.filter(c=>c!==code); });
+  if(!Array.isArray(s.labelCodes)) s.labelCodes = [];
+  if(!s.labelCodes.includes(code)) s.labelCodes.push(code);
+  try{ storage.save(savedSnakes); }catch(e){}
+  pendingLabelCode = null; lastScanLabelCode = code;
+  showToast('🏷 '+(isEn?'Label linked to ':'Étiquette reliée à ')+snakeName(s), 'success');
+  openQuickLog(s.id, true);
+}
 function quickLogVisible(){
   if(isDemoMode()) return savedSnakes.some(isActiveSnake);
   return !!currentUser && savedSnakes.some(x=>isActiveSnake(x) && !x.isSample);
@@ -12289,11 +12437,14 @@ function quickLogVisible(){
 function updateQuickLogFab(){
   const b = document.getElementById('quicklog-fab'); if(!b) return;
   b.style.display = (quickLogVisible() && !batchSelectMode) ? '' : 'none';
+  const sc = document.getElementById('scan-fab'); if(sc) sc.style.display = b.style.display; // v6.16
 }
-function openQuickLog(preId){
+function openQuickLog(preId, fromScan){
   const isEn = currentLang==='en';
   quickLogSel = new Set(preId ? [preId] : []);
+  quickLogFromScan = !!fromScan; // v6.16
   showQuickModal('＋ '+(isEn?'Log':'Noter'),
+    (fromScan ? '' : '<button type="button" class="sc-btn" style="width:100%;font-size:15px;margin-bottom:10px;" onclick="openLabelScanner()">📷 '+(isEn?'Scan a label':'Scanner une étiquette')+'</button>')+ // v6.16
     '<div style="font-size:15px;font-weight:600;margin-bottom:8px;">'+(isEn?'For which animal(s)?':'Pour quel(s) animal(aux) ?')+'</div>'+
     '<input type="search" id="ql-search" autocomplete="off" placeholder="'+(isEn?'Name or ID…':'Nom ou ID…')+'" oninput="renderQuickLogChips()" style="width:100%;font-size:16px;padding:10px;margin-bottom:10px;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:10px;color:var(--ink);"/>'+
     '<div id="ql-chips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;"></div>'+
@@ -12303,7 +12454,7 @@ function openQuickLog(preId){
 function quickLogCandidates(){
   const q = ((document.getElementById('ql-search')||{}).value||'').trim().toLowerCase();
   let list = savedSnakes.filter(isActiveSnake);
-  if(q) list = list.filter(x=>String(snakeName(x)||'').toLowerCase().includes(q) || String(x.id||'').toLowerCase().includes(q) || String(x.morph||'').toLowerCase().includes(q));
+  if(q) list = list.filter(x=>String(snakeName(x)||'').toLowerCase().includes(q) || String(x.id||'').toLowerCase().includes(q) || String(x.animalId||'').toLowerCase().includes(q) || String(x.morph||'').toLowerCase().includes(q)); // v6.16 — ID aussi
   list.sort((a,b)=>String(snakeName(a)).localeCompare(String(snakeName(b))));
   return list;
 }
@@ -12333,7 +12484,11 @@ function renderQuickLogActions(){
     '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;">'+
       ev('fed','🍽','Repas','Meal',true)+ev('refused','✋','Refus','Refused',true)+ev('inshed','🔵','En mue','In shed',true)+ev('poop','💩','Selles','Poop',true)+
       ev('shed','🐍','Mue','Shed',false)+ev('weigh','⚖️','Poids','Weight',false)+ev('note','📝','Note','Note',false)+ev('sheet','📖','Fiche','Sheet',false)+
-    '</div>';
+    '</div>'+
+    (quickLogFromScan ? '<div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">'+ // v6.16
+      '<button type="button" class="sc-btn" style="font-size:15px;" onclick="openLabelScanner()">📷 '+(isEn?'Scan another label':'Scanner une autre étiquette')+'</button>'+
+      (lastScanLabelCode ? '<button type="button" class="sc-btn" style="font-size:13px;opacity:.85;" onclick="openLinkLabelPicker(lastScanLabelCode)">🔁 '+(isEn?'Wrong animal? Link this label to another one':'Mauvais animal ? Relier cette étiquette à un autre')+'</button>' : '')+
+    '</div>' : '');
 }
 function quickLogDo(kind){
   const isEn = currentLang==='en';
@@ -19608,6 +19763,7 @@ function snakeToRow(s){
     deceased_date: s.deceasedDate||null, deceased_note: s.deceasedNote||null, // v3.84
     show_token: s.showToken||null, show_fields: s.showFields||null, // v3.85
     vitrine_breeder: !!s.vitrineBreeder, // v4.14
+    label_codes: Array.isArray(s.labelCodes) ? s.labelCodes.slice(0,50) : [], // v6.16 — codes d'étiquettes scannés (migration snakes_label_codes)
     imported_coi: s.importedCoi||null, // v3.98
     ...(function(){ try{ const c = snakeCoiInfo(s); return { coi: c.value, coi_generations: c.generations||0 }; }catch(e){ return { coi:null, coi_generations:0 }; } })() // v3.98 — calculé, lu par la vitrine/QR
   };
@@ -19627,6 +19783,7 @@ function rowToSnake(r){
     repayTarget: r.repay_target!=null ? Number(r.repay_target) : null, // v5.51
     keptDeposits: Array.isArray(r.kept_deposits) ? r.kept_deposits : [], // v5.58
     coOwnership: r.co_ownership || null, // v5.61
+    labelCodes: Array.isArray(r.label_codes) ? r.label_codes : [], // v6.16
     geneticsHistory: r.genetics_history||[], clutchRef: r.clutch_ref||null, loans: r.loans||[], reservation: r.reservation||null, proven: !!r.proven, provenSeasons: Array.isArray(r.proven_seasons) ? r.proven_seasons : [], deceasedDate: r.deceased_date||null, deceasedNote: r.deceased_note||null, showToken: r.show_token||null, showFields: r.show_fields||null, vitrineBreeder: !!r.vitrine_breeder, importedCoi: r.imported_coi||null, updatedAt: r.updated_at ? Date.parse(r.updated_at) : 0
   };
 }
@@ -35622,6 +35779,7 @@ function showQuickModal(title, bodyHtml){
   document.getElementById('quick-modal-overlay').style.display = 'flex';
 }
 function closeQuickModal(){
+  try{ stopLabelScanner(); }catch(e){} // v6.16
   document.getElementById('quick-modal-overlay').style.display = 'none';
   // v5.03 — pesée en lot fermée en plein milieu : le bandeau « Reprendre » apparaît dans le Mode Tournée
   if(batchWeighOpen){ batchWeighOpen = false; try{ renderBatchWeighResume(); }catch(e){} }
@@ -39393,7 +39551,7 @@ function routeToScannedSnake(attempt){
   const s = savedSnakes.find(x=>x.id===id);
   if(s){
     showTab('mine');
-    openLogbook(id);
+    if(isActiveSnake(s)) openQuickLog(id, true); else openLogbook(id); // v6.16 — étiquette de bac → ＋ Noter (bouton Fiche pour la fiche complète)
     return;
   }
   if(!attempt){
