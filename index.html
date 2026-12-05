@@ -2423,7 +2423,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.18';
+const APP_VERSION = '2026.09.01.6.19';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5803,6 +5803,11 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.19', date:'2026-12-05',
+    title:{ fr:'📄 Import des étiquettes : plus d\'animaux reconnus', en:'📄 Label import: more animals recognized' },
+    changes:{
+      fr:[ '📄 L\'import du PDF d\'étiquettes reconnaît maintenant l\'ID quand une date est imprimée sur la même ligne, et ne prend plus « Price: … » pour le nom de l\'animal. Refais l\'import : les étiquettes déjà reliées restent reliées.', 'Gratuit.' ],
+      en:[ '📄 The label PDF import now recognizes the ID when a date is printed on the same line, and no longer takes « Price: … » as the animal\'s name. Run the import again: labels already linked stay linked.', 'Free.' ] } },
   { version:'6.18', date:'2026-12-05',
     title:{ fr:'📄 Relier toutes tes étiquettes MorphMarket d\'un coup', en:'📄 Link all your MorphMarket labels at once' },
     changes:{
@@ -12520,8 +12525,10 @@ function labelTextLines(items){
 function parseLabelText(lines){
   let id = '', traits = '', title = '';
   lines.forEach(l=>{
-    const m = l.match(/^\s*ID\s*[:#]?\s*(\S.*)$/i); if(m && !id){ id = m[1].trim(); return; }
+    const m = l.match(/^\s*ID\s*[:#]?\s*(\S+)/i); if(m && !id){ id = m[1].trim(); return; } // v6.19 — 1er mot seulement (une date suit souvent : « MM-3994854 06/14/26 »)
     const t = l.match(/^\s*(Traits?|Genes?|Génétique)\s*:\s*(.*)$/i); if(t && !traits){ traits = t[2].trim(); return; }
+    if(/^\s*(Price|Prix|Sold|Vendu|Born|DOB|Hatch(ed)?|Né|Date|Weight|Poids|Sex|Sexe)\s*:/i.test(l)) return; // v6.19 — « Price: $50 » n'est pas un nom
+    if(/^\s*\d{1,2}[\/.\-][\d—–-]{1,2}[\/.\-]\d{2,4}\s*$/.test(l)) return; // une date seule
     if(!title && !/^\s*[\$€]?\s*\d+([.,]\d+)?\s*\$?\s*$/.test(l)) title = l.trim();
   });
   return { id, traits, title };
