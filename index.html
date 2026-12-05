@@ -2423,7 +2423,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.17';
+const APP_VERSION = '2026.09.01.6.18';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5803,6 +5803,15 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.18', date:'2026-12-05',
+    title:{ fr:'📄 Relier toutes tes étiquettes MorphMarket d\'un coup', en:'📄 Link all your MorphMarket labels at once' },
+    changes:{
+      fr:[ '📄 Dans le scanner 📷 : « Relier toutes mes étiquettes (PDF MorphMarket) ». Choisis le PDF d\'étiquettes que MorphMarket te donne : LOCUS lit chaque code QR et l\'ID ou le nom imprimé à côté, et propose le bon animal pour chaque étiquette. Tu vérifies, tu confirmes, et tous tes scans ouvrent ensuite directement le bon animal.',
+           'Les étiquettes dont LOCUS n\'est pas sûr sont marquées « à vérifier » : choisis l\'animal dans la liste ou laisse-les de côté. Le PDF est lu dans ton téléphone et n\'est envoyé nulle part.',
+           'C\'est un dépannage qui dépend des codes de MorphMarket (LOCUS n\'est pas affilié à MorphMarket). Gratuit.' ],
+      en:[ '📄 In the 📷 scanner: « Link all my labels (MorphMarket PDF) ». Pick the label PDF MorphMarket gives you: LOCUS reads each QR code and the ID or name printed next to it, and suggests the right animal for each label. You check, you confirm, and every scan then opens the right animal directly.',
+           'Labels LOCUS isn\'t sure about are marked « to check »: pick the animal in the list or leave them out. The PDF is read on your phone and is not sent anywhere.',
+           'It\'s a stopgap that depends on MorphMarket\'s codes (LOCUS is not affiliated with MorphMarket). Free.' ] } },
   { version:'6.17', date:'2026-12-05',
     title:{ fr:'📷 Après un scan : la page de l\'animal, sans la liste', en:'📷 After a scan: the animal\'s page, no list' },
     changes:{
@@ -12350,6 +12359,7 @@ async function openLabelScanner(){
       '<button type="button" class="sc-btn" style="flex:1;font-size:15px;" onclick="closeQuickModal()">✕ '+(isEn?'Stop':'Arrêter')+'</button>'+
       '<button type="button" class="sc-btn" style="flex:1;font-size:15px;" onclick="openQuickLog()">＋ '+(isEn?'Pick by name':'Choisir par nom')+'</button>'+
     '</div>'+
+    '<button type="button" class="sc-btn" style="width:100%;font-size:14px;margin-top:8px;" onclick="openLabelPdfImport()">📄 '+(isEn?'Link all my labels at once (MorphMarket PDF)':'Relier toutes mes étiquettes d\'un coup (PDF MorphMarket)')+'</button>'+ // v6.18
     '<p style="font-size:12.5px;color:var(--ink-dim);margin:10px 0 0;">'+(isEn?'Works with LOCUS labels and your MorphMarket labels. The camera image never leaves your phone.':'Fonctionne avec les étiquettes LOCUS et tes étiquettes MorphMarket. L\'image de la caméra ne quitte jamais ton téléphone.')+'</p>');
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     scanSetStatus('⚠️ '+(isEn?'This browser can\'t use the camera. Try Chrome or Safari, or pick the animal by name.':'Ce navigateur ne peut pas utiliser la caméra. Essaie Chrome ou Safari, ou choisis l\'animal par nom.')); return;
@@ -12412,7 +12422,8 @@ function openLinkLabelPicker(code){
       : (isEn?'LOCUS doesn\'t know this label yet. Pick the animal once and it will remember it, on all your devices.':'LOCUS ne connaît pas encore cette étiquette. Choisis l\'animal une fois, il s\'en souviendra, sur tous tes appareils.'))+'</p>'+
     '<p style="font-size:12.5px;color:var(--ink-dim);margin:0 0 10px;">'+escapeHtml(labelCodeShort(code, isEn))+'</p>'+
     '<input type="search" id="lbl-search" autocomplete="off" placeholder="'+(isEn?'Name, ID or gene…':'Nom, ID ou gène…')+'" oninput="renderLabelPick()" style="width:100%;font-size:16px;padding:10px;margin-bottom:10px;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:8px;color:var(--ink);"/>'+
-    '<div id="lbl-pick"></div>');
+    '<div id="lbl-pick"></div>'+
+    '<button type="button" class="sc-btn" style="width:100%;font-size:14px;margin-top:8px;" onclick="openLabelPdfImport()">📄 '+(isEn?'Link all my labels at once (MorphMarket PDF)':'Relier toutes mes étiquettes d\'un coup (PDF MorphMarket)')+'</button>'); // v6.18
   renderLabelPick();
 }
 function renderLabelPick(){
@@ -12438,6 +12449,181 @@ function linkLabelToSnake(id){
   pendingLabelCode = null; lastScanLabelCode = code;
   showToast('🏷 '+(isEn?'Label linked to ':'Étiquette reliée à ')+snakeName(s), 'success');
   openQuickLog(s.id, true);
+}
+// ============ v6.18 — IMPORT DU PDF D'ÉTIQUETTES MORPHMARKET (gratuit) ============
+// pdf.js 3.11.174 (Apache-2.0, build « legacy ») chargé au besoin depuis jsDelivr ; le PDF est lu dans le téléphone.
+// Chaque page → image ; QR trouvés (BarcodeDetector, sinon jsQR en masquant chaque QR trouvé) ; chaque bout de texte
+// est rattaché au QR le plus proche → ID / nom de l'étiquette → animal proposé. Aucune requête vers MorphMarket.
+var labelPdfRows = [];
+function loadPdfJs(){
+  if(window.pdfjsLib) return Promise.resolve(true);
+  const base = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/';
+  return new Promise(res=>{
+    const sc = document.createElement('script'); sc.src = base+'pdf.min.js';
+    sc.onload = async ()=>{
+      if(!window.pdfjsLib) return res(false);
+      try{ const txt = await (await fetch(base+'pdf.worker.min.js')).text(); window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([txt], {type:'application/javascript'})); }
+      catch(e){ window.pdfjsLib.GlobalWorkerOptions.workerSrc = base+'pdf.worker.min.js'; }
+      res(true);
+    };
+    sc.onerror = ()=>res(false); document.head.appendChild(sc);
+  });
+}
+function openLabelPdfImport(){
+  const isEn = currentLang==='en';
+  stopLabelScanner();
+  showQuickModal('📄 '+(isEn?'Link all my labels':'Relier toutes mes étiquettes'),
+    '<p style="font-size:15px;margin:0 0 8px;">'+(isEn?'On MorphMarket, download the PDF of your labels (the same file you print). Pick it here: LOCUS reads each QR code and the ID or name printed next to it.':'Sur MorphMarket, télécharge le PDF de tes étiquettes (le même fichier que tu imprimes). Choisis-le ici : LOCUS lit chaque code QR et l\'ID ou le nom imprimé à côté.')+'</p>'+
+    '<p style="font-size:12.5px;color:var(--ink-dim);margin:0 0 12px;">'+(isEn?'The file is read on this device only and is not sent anywhere. Needs a connection the first time (PDF reader).':'Le fichier est lu dans cet appareil seulement et n\'est envoyé nulle part. Demande une connexion la première fois (lecteur de PDF).')+'</p>'+
+    '<input type="file" id="lbl-pdf-input" accept="application/pdf,.pdf" style="display:none;" onchange="runLabelPdfImport(this.files && this.files[0])">'+
+    '<button type="button" class="save-btn" style="width:100%;font-size:16px;" onclick="document.getElementById(\'lbl-pdf-input\').click()">📄 '+(isEn?'Choose the PDF':'Choisir le PDF')+'</button>'+
+    '<div id="lbl-pdf-status" style="font-size:15px;margin-top:12px;"></div>'+
+    '<div id="lbl-pdf-preview"></div>');
+}
+function lblPdfStatus(html){ const el = document.getElementById('lbl-pdf-status'); if(el) el.innerHTML = html; }
+async function decodeQrsOnCanvas(cv){
+  const out = [];
+  if('BarcodeDetector' in window){
+    try{ const det = new window.BarcodeDetector({ formats:['qr_code'] }); const r = await det.detect(cv);
+      if(r && r.length){ r.forEach(b=>{ const bb = b.boundingBox; out.push({ text:b.rawValue, x:bb.x+bb.width/2, y:bb.y+bb.height/2, w:bb.width, h:bb.height }); }); return out; } }catch(e){}
+  }
+  if(!window.jsQR){ const ok = await loadJsQR(); if(!ok) return out; }
+  // jsQR ne lit qu'un code à la fois et se perd sur une page pleine de codes → on balaie la page par tuiles qui se chevauchent
+  const g = cv.getContext('2d', { willReadFrequently:true });
+  const seen = new Set();
+  for(const TT of [520, 800, 1200]){
+    const T = Math.min(TT, cv.width, cv.height), step = Math.max(150, Math.round(T/2));
+    for(let y0=0; y0 < cv.height; y0 += step){
+      for(let x0=0; x0 < cv.width; x0 += step){
+        const w = Math.min(T, cv.width-x0), h = Math.min(T, cv.height-y0);
+        if(w < 120 || h < 120) continue;
+        const r = window.jsQR(g.getImageData(x0, y0, w, h).data, w, h, { inversionAttempts:'dontInvert' });
+        if(!r || !r.data) continue;
+        const L = r.location, xs = [L.topLeftCorner.x,L.topRightCorner.x,L.bottomLeftCorner.x,L.bottomRightCorner.x], ys = [L.topLeftCorner.y,L.topRightCorner.y,L.bottomLeftCorner.y,L.bottomRightCorner.y];
+        const qx0 = x0+Math.min(...xs), qx1 = x0+Math.max(...xs), qy0 = y0+Math.min(...ys), qy1 = y0+Math.max(...ys), pad = (qx1-qx0)*0.15;
+        if(!seen.has(r.data)){ seen.add(r.data); out.push({ text:r.data, x:(qx0+qx1)/2, y:(qy0+qy1)/2, w:qx1-qx0, h:qy1-qy0 }); }
+        g.fillStyle = '#fff'; g.fillRect(qx0-pad, qy0-pad, (qx1-qx0)+2*pad, (qy1-qy0)+2*pad); // masqué → ne gêne plus les tuiles suivantes
+        await new Promise(res=>setTimeout(res, 0));
+      }
+    }
+  }
+  return out;
+}
+function labelTextLines(items){
+  const rows = [];
+  items.slice().sort((a,b)=>a.y-b.y || a.x-b.x).forEach(it=>{
+    const r = rows.find(r=>Math.abs(r.y-it.y) < Math.max(4, it.h*0.6));
+    if(r){ r.parts.push(it); } else rows.push({ y:it.y, parts:[it] });
+  });
+  return rows.map(r=>r.parts.sort((a,b)=>a.x-b.x).map(p=>p.str).join(' ').replace(/\s+/g,' ').trim()).filter(Boolean);
+}
+function parseLabelText(lines){
+  let id = '', traits = '', title = '';
+  lines.forEach(l=>{
+    const m = l.match(/^\s*ID\s*[:#]?\s*(\S.*)$/i); if(m && !id){ id = m[1].trim(); return; }
+    const t = l.match(/^\s*(Traits?|Genes?|Génétique)\s*:\s*(.*)$/i); if(t && !traits){ traits = t[2].trim(); return; }
+    if(!title && !/^\s*[\$€]?\s*\d+([.,]\d+)?\s*\$?\s*$/.test(l)) title = l.trim();
+  });
+  return { id, traits, title };
+}
+function labelNorm(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,''); }
+function matchLabelToSnake(info){
+  const pool = savedSnakes.filter(x=>!x.isSample);
+  const idN = labelNorm(info.id);
+  if(idN){
+    let hit = pool.filter(x=>labelNorm(x.animalId)===idN);
+    if(hit.length===1) return { snake:hit[0], sure:true, why:'id' };
+    const num = (String(info.id).match(/^\s*MM[-\s]?(\d{4,})\s*$/i)||[])[1];
+    if(num){
+      hit = pool.filter(x=>x.listingUrl && new RegExp('(^|\\D)'+num+'(\\D|$)').test(String(x.listingUrl)));
+      if(hit.length===1) return { snake:hit[0], sure:true, why:'mm' };
+      hit = pool.filter(x=>labelNorm(x.animalId)===num);
+      if(hit.length===1) return { snake:hit[0], sure:true, why:'id' };
+    }
+    hit = pool.filter(x=>labelNorm(snakeName(x))===idN);
+    if(hit.length===1) return { snake:hit[0], sure:true, why:'name' };
+  }
+  const tN = labelNorm(info.title);
+  if(tN){
+    let hit = pool.filter(x=>labelNorm(snakeName(x))===tN);
+    if(hit.length===1) return { snake:hit[0], sure:true, why:'name' };
+    hit = pool.filter(x=>{ const n = labelNorm(snakeName(x)); return n.length>=3 && (tN.includes(n) || n.includes(tN)); });
+    if(hit.length===1) return { snake:hit[0], sure:false, why:'guess' };
+  }
+  return { snake:null, sure:false, why:'none' };
+}
+async function runLabelPdfImport(file){
+  const isEn = currentLang==='en';
+  if(!file) return;
+  const prev = document.getElementById('lbl-pdf-preview'); if(prev) prev.innerHTML = '';
+  lblPdfStatus('⏳ '+(isEn?'Loading the PDF reader…':'Chargement du lecteur de PDF…'));
+  if(!(await loadPdfJs())){ lblPdfStatus('⚠️ '+(isEn?'The PDF reader couldn\'t load. Check your connection and try again.':'Le lecteur de PDF n\'a pas pu se charger. Vérifie ta connexion et réessaie.')); return; }
+  let pdf;
+  try{ pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise; }
+  catch(e){ lblPdfStatus('⚠️ '+(isEn?'This file can\'t be read as a PDF.':'Ce fichier ne peut pas être lu comme un PDF.')); return; }
+  const rows = [];
+  for(let pn=1; pn<=Math.min(pdf.numPages, 80); pn++){
+    lblPdfStatus('⏳ '+(isEn?'Reading page ':'Lecture de la page ')+pn+' / '+pdf.numPages+'…');
+    const page = await pdf.getPage(pn);
+    const vp = page.getViewport({ scale: 3 });
+    const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+    const g = cv.getContext('2d', { willReadFrequently:true }); g.fillStyle = '#fff'; g.fillRect(0,0,cv.width,cv.height);
+    await page.render({ canvasContext:g, viewport:vp }).promise;
+    const tc = await page.getTextContent();
+    const items = (tc.items||[]).filter(it=>String(it.str||'').trim()).map(it=>{ const pt = vp.convertToViewportPoint(it.transform[4], it.transform[5]); return { str:it.str, x:pt[0], y:pt[1], h:Math.abs(it.transform[3]||10)*3 }; });
+    const qrs = await decodeQrsOnCanvas(cv);
+    if(!qrs.length) continue;
+    const groups = qrs.map(()=>[]);
+    // texte rattaché au QR le plus proche situé à sa droite (ou au-dessus/dessous), sur la même étiquette ; sinon au plus proche
+    items.forEach(it=>{
+      const near = (list)=>{ let best = -1, bd = Infinity; list.forEach(i=>{ const q = qrs[i]; const d = Math.hypot(q.x-it.x, (q.y-it.y)*1.6); if(d<bd){ bd = d; best = i; } }); return [best, bd]; };
+      const idx = qrs.map((q,i)=>i);
+      let [best, bd] = near(idx.filter(i=>qrs[i].x >= it.x - qrs[i].w*0.3 && Math.abs(qrs[i].y-it.y) < qrs[i].h*1.6));
+      if(best<0) [best, bd] = near(idx);
+      if(best>=0 && bd < Math.max(qrs[best].w, qrs[best].h)*4) groups[best].push(it);
+    });
+    qrs.forEach((q,i)=>{
+      const c = labelCodeFromText(q.text); if(!c || c.kind!=='code') return;
+      if(rows.some(r=>r.code===c.code)) return;
+      const info = parseLabelText(labelTextLines(groups[i]));
+      const m = matchLabelToSnake(info);
+      rows.push({ code:c.code, info, snakeId: m.snake ? m.snake.id : '', sure: m.sure, why: m.why, include: !!m.snake });
+    });
+  }
+  labelPdfRows = rows;
+  if(!rows.length){ lblPdfStatus('⚠️ '+(isEn?'No label QR code was found in this PDF.':'Aucun code QR d\'étiquette trouvé dans ce PDF.')); return; }
+  renderLabelPdfPreview();
+}
+function renderLabelPdfPreview(){
+  const isEn = currentLang==='en';
+  const rows = labelPdfRows, box = document.getElementById('lbl-pdf-preview'); if(!box) return;
+  const sure = rows.filter(r=>r.snakeId && r.sure).length, check = rows.filter(r=>r.snakeId && !r.sure).length, none = rows.filter(r=>!r.snakeId).length;
+  lblPdfStatus('<b>'+rows.length+'</b> '+(isEn?'labels found':'étiquettes trouvées')+' — ✅ '+sure+' '+(isEn?'matched':'reliées')+' · ⚠️ '+check+' '+(isEn?'to check':'à vérifier')+' · ❓ '+none+' '+(isEn?'not found':'non trouvées'));
+  const opts = sel=>'<option value="">'+(isEn?'— leave out —':'— laisser de côté —')+'</option>'+savedSnakes.filter(x=>!x.isSample).slice().sort((a,b)=>String(snakeName(a)).localeCompare(String(snakeName(b)), undefined, {numeric:true})).map(x=>'<option value="'+escapeHtml(x.id)+'"'+(x.id===sel?' selected':'')+'>'+escapeHtml(snakeName(x))+(x.animalId?' · '+escapeHtml(x.animalId):'')+'</option>').join('');
+  const order = rows.map((r,i)=>i).sort((a,b)=>{ const k = r=>!r.snakeId?0:(!r.sure?1:2); return k(rows[a])-k(rows[b]); });
+  box.innerHTML = order.map(i=>{ const r = rows[i];
+    const badge = !r.snakeId ? '❓' : (r.sure ? '✅' : '⚠️');
+    return '<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;">'+
+      '<div style="font-size:14px;margin-bottom:6px;">'+badge+' <b>'+escapeHtml(r.info.title || (isEn?'(no name)':'(sans nom)'))+'</b>'+(r.info.id?' <span style="color:var(--ink-dim);">· ID '+escapeHtml(r.info.id)+'</span>':'')+'</div>'+
+      (r.info.traits ? '<div style="font-size:12.5px;color:var(--ink-dim);margin-bottom:6px;">'+escapeHtml(r.info.traits)+'</div>' : '')+
+      '<select data-lbl-row="'+i+'" onchange="labelPdfRows['+i+'].snakeId=this.value; labelPdfRows['+i+'].sure=!!this.value; renderLabelPdfPreview()" style="width:100%;font-size:15px;padding:8px;background:var(--bg-panel-2);color:var(--ink);border:1px solid var(--line);border-radius:8px;">'+opts(r.snakeId)+'</select>'+
+    '</div>'; }).join('')+
+    '<button type="button" class="save-btn" id="lbl-pdf-apply" style="width:100%;font-size:16px;margin-top:8px;" onclick="applyLabelPdfImport()">✅ '+(isEn?'Link ':'Relier ')+rows.filter(r=>r.snakeId).length+(isEn?' labels':' étiquettes')+'</button>';
+}
+function applyLabelPdfImport(){
+  const isEn = currentLang==='en';
+  let n = 0;
+  labelPdfRows.filter(r=>r.snakeId).forEach(r=>{
+    const s = savedSnakes.find(x=>x.id===r.snakeId); if(!s) return;
+    savedSnakes.forEach(x=>{ if(Array.isArray(x.labelCodes) && x.labelCodes.includes(r.code) && x.id!==s.id) x.labelCodes = x.labelCodes.filter(c=>c!==r.code); });
+    if(!Array.isArray(s.labelCodes)) s.labelCodes = [];
+    if(!s.labelCodes.includes(r.code)){ s.labelCodes.push(r.code); }
+    n++;
+  });
+  try{ storage.save(savedSnakes); }catch(e){}
+  labelPdfRows = [];
+  closeQuickModal();
+  showToast('🏷 '+n+(isEn?' labels linked. Scan away!':' étiquettes reliées. Tu peux scanner !'), 'success');
 }
 function quickLogVisible(){
   if(isDemoMode()) return savedSnakes.some(isActiveSnake);
