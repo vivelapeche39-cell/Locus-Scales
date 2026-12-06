@@ -130,7 +130,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/><!-- v6.22 — maximum-scale retiré : le zoom à deux doigts était bloqué sur Android (demande de Dusty) -->
 <meta name="theme-color" content="#000000"/>
 <meta name="color-scheme" content="dark only"/>
 <style>
@@ -545,6 +545,8 @@ body{margin:0;background:#000000 !important;color:var(--ink);font-family:system-
 
 .quicklog-fab{position:fixed;right:14px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:64;background:var(--gold);color:#1a140c;border:none;border-radius:999px;padding:12px 18px;font-size:16px;font-weight:700;box-shadow:var(--shadow);cursor:pointer;}
 @media (min-width: 761px){ .quicklog-fab{bottom:24px;right:24px;} }
+/* v6.22 — iPhone : une case sous 16 px fait zoomer la page au toucher ; le blocage maximum-scale est retiré */
+@supports (-webkit-touch-callout: none){ input, select, textarea{ font-size:max(16px, 1em) !important; } }
 .quicklog-fab.scan-fab{right:132px;padding:12px 15px;} /* v6.16 */
 @media (min-width: 761px){ .quicklog-fab.scan-fab{right:142px;} }
 .ql-chip{font-size:15px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg-panel-2);color:var(--ink);cursor:pointer;}
@@ -2423,7 +2425,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.21';
+const APP_VERSION = '2026.09.01.6.22';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -4052,7 +4054,7 @@ if(sb){
       const u = currentUser;
       // v4.24 — attend que les données locales soient chargées (le script entier), puis vérifie à qui elles appartiennent
       setTimeout(()=>{ if(currentUser && currentUser.id===u.id) synchroniserAvecServeur().then(()=>backfillMissingPhotoUrls()); }, 0);
-      setTimeout(()=>{ try{ if(currentUser && currentUser.id===u.id){ maybeShowWelcomeInstallMessage(); renderFirstStepsCard(); renderShareNudgeCard(); renderWelcomeHero(); try{ updateQuickLogFab(); }catch(e){} try{ applyStartTab(); }catch(e){} } }catch(e){} }, 2500); // v5.83 ; v6.15 écran d'ouverture
+      setTimeout(()=>{ try{ if(currentUser && currentUser.id===u.id){ maybeShowWelcomeInstallMessage(); renderFirstStepsCard(); renderShareNudgeCard(); renderWelcomeHero(); try{ updateQuickLogFab(); }catch(e){} try{ applyStartTab(); }catch(e){} try{ applyTextSize(); }catch(e){} } }catch(e){} }, 2500); // v5.83 ; v6.15 écran d'ouverture ; v6.22 taille du texte
       setTimeout(()=>{ try{ applySimpleMode(); }catch(e){} }, 300); // v5.85 // la vérification du propriétaire est faite dans synchroniserAvecServeur (v4.25)
     }
   });
@@ -5810,6 +5812,15 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.22', date:'2026-12-06',
+    title:{ fr:'🔍 Zoom à deux doigts + taille du texte', en:'🔍 Pinch-to-zoom + text size' },
+    changes:{
+      fr:[ '🔍 Le zoom à deux doigts fonctionne maintenant partout dans l\'app (il était bloqué sur Android).',
+           '🔠 Nouveau réglage dans ☰ : « Taille du texte » — Normal, Grand ou Très grand. Tout LOCUS grossit, sur tous tes appareils. Merci à l\'utilisateur qui l\'a demandé.',
+           'Gratuit.' ],
+      en:[ '🔍 Pinch-to-zoom now works everywhere in the app (it was blocked on Android).',
+           '🔠 New setting in ☰: « Text size » — Normal, Large or Extra large. All of LOCUS gets bigger, on all your devices. Thanks to the user who asked for it.',
+           'Free.' ] } },
   { version:'6.21', date:'2026-12-05',
     title:{ fr:'🧬 Barnhart Black Pastel devient un gène à part', en:'🧬 Barnhart Black Pastel becomes its own gene' },
     changes:{
@@ -36399,6 +36410,28 @@ function setUiFlag(name, on){
 // v6.15 — écran d'ouverture au choix (demande de Balls Deep : « ouvrir et juste voir mes animaux »). Gratuit (choix d'Alex).
 // Gardé dans la liste synchronisée des bannières fermées (drapeaux ui_start_*) → suit le compte, aucune colonne.
 // La vue Photos de Mes reptiles reste un choix de l'appareil (locus_mine_view_v1), comme avant.
+// v6.22 — taille du texte (demande de Dusty ; gratuit). Drapeaux synchronisés ui_text_large / ui_text_xlarge ; zoom CSS du body.
+var TEXT_SIZES = [ { k:'normal', z:1, fr:'Normal', en:'Normal' }, { k:'large', z:1.15, fr:'Grand', en:'Large' }, { k:'xlarge', z:1.3, fr:'Très grand', en:'Extra large' } ];
+function getTextSize(){ try{ if(isBannerDismissed('ui_text_xlarge')) return 'xlarge'; if(isBannerDismissed('ui_text_large')) return 'large'; }catch(e){} return 'normal'; }
+function textSizeLabel(en){ const o = TEXT_SIZES.find(x=>x.k===getTextSize()) || TEXT_SIZES[0]; return en ? o.en : o.fr; }
+function applyTextSize(){
+  const o = TEXT_SIZES.find(x=>x.k===getTextSize()) || TEXT_SIZES[0];
+  try{ document.body.style.zoom = o.z===1 ? '' : String(o.z); }catch(e){}
+}
+function setTextSize(k){
+  setUiFlag('ui_text_large', k==='large'); setUiFlag('ui_text_xlarge', k==='xlarge');
+  applyTextSize();
+  try{ applySimpleMode(); }catch(e){}
+  openTextSizeModal();
+}
+function openTextSizeModal(){
+  const isEn = currentLang==='en', cur = getTextSize();
+  showQuickModal('🔠 '+(isEn?'Text size':'Taille du texte'),
+    '<div id="text-size-form">'+
+    TEXT_SIZES.map(o=>'<button type="button" class="'+(o.k===cur?'save-btn':'sc-btn')+'" data-ts="'+o.k+'" style="display:block;width:100%;text-align:left;margin:0 0 8px;font-size:'+Math.round(15*o.z)+'px;" onclick="setTextSize(\''+o.k+'\')">'+(isEn?o.en:o.fr)+(o.k===cur?' ✓':'')+'</button>').join('')+
+    '<p style="margin:6px 0 0;font-size:13px;color:var(--ink-dim);">'+(isEn?'Applies to all of LOCUS, on all your devices. You can also pinch with two fingers to zoom anywhere.':'S\'applique à tout LOCUS, sur tous tes appareils. Tu peux aussi zoomer partout avec deux doigts.')+'</p></div>');
+}
+document.addEventListener('DOMContentLoaded', ()=>{ try{ applyTextSize(); }catch(e){} });
 var START_TABS = [
   { k:'dash', icon:'📋', fr:'Agenda', en:'Agenda' },
   { k:'mine', icon:'🐍', fr:'Mes reptiles', en:'My reptiles' },
@@ -36502,6 +36535,7 @@ function applySimpleMode(){
     h += item('🛡️','Valeur et assurance','Value and insurance',"showTab('valeur')");
     h += item('📜','Permis','Permits',"showTab('reglement')");
   }
+  h += item('🔠', 'Taille du texte : '+textSizeLabel(false)+' (changer)', 'Text size: '+textSizeLabel(true)+' (change)', 'openTextSizeModal()'); // v6.22
   h += item('🏠', 'Ouvrir l\'app sur : '+startTabLabel(false)+' (changer)', 'Open the app on: '+startTabLabel(true)+' (change)', 'openStartTabModal()'); // v6.15
   h += item('🧭', on?'Affichage : mode simple (changer)':'Affichage : tout (changer)', on?'Display: simple mode (change)':'Display: everything (change)', 'openSimpleModeModal()');
   box.innerHTML = h;
