@@ -2425,7 +2425,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.22';
+const APP_VERSION = '2026.09.01.6.25';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5812,6 +5812,32 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.24', date:'2026-12-10',
+    title:{ fr:'🐍 Hognose Mexican : sa propre fiche', en:'🐍 Mexican hognose: its own species page' },
+    changes:{
+      fr:[ '🐍 Le hognose Mexican (Heterodon kennerlyi) a maintenant sa propre fiche, séparée du Western : origine, taille, température et enclos propres à l\'espèce.',
+           '⚖️ Le repère de poids adulte du hognose s\'applique maintenant au Western seulement. Pour le Mexican, aucune source fiable n\'existe : LOCUS le dit au lieu de donner un faux chiffre.',
+           '👉 Tu as un hognose Mexican ? Change son espèce sur sa fiche pour « Hognose (Mexican) ».',
+           'Gratuit.' ],
+      en:[ '🐍 The Mexican hognose (Heterodon kennerlyi) now has its own species page, separate from the Western: origin, size, temperature and enclosure for the species.',
+           '⚖️ The hognose adult weight reference now applies to the Western only. No reliable source exists for the Mexican: LOCUS says so instead of giving a fake number.',
+           '👉 Have a Mexican hognose? Change its species on its page to « Hognose (Mexican) ».',
+           'Free.' ]
+    }
+  },
+  { version:'6.23', date:'2026-12-10',
+    title:{ fr:'⚖️ Repère de poids adulte pour d\'autres espèces', en:'⚖️ Adult weight reference for more species' },
+    changes:{
+      fr:[ '⚖️ La fiche compare maintenant le poids d\'un adulte à la fourchette typique de son espèce : corn snake, hognose, gecko léopard, gecko à crête et pogona (par sexe quand les sources le permettent). Les sources sont affichées.',
+           'ℹ️ Pour le boa (BCI/BCC), aucun repère : la taille adulte varie trop selon la localité. LOCUS le dit au lieu de donner un faux chiffre — aucune fausse alerte de surpoids.',
+           'D\'autres espèces vont s\'ajouter. L\'alerte de perte de poids fonctionne déjà pour toutes les espèces.',
+           'Gratuit.' ],
+      en:[ '⚖️ The animal page now compares an adult\'s weight to the typical range for its species: corn snake, hognose, leopard gecko, crested gecko and bearded dragon (by sex when sources allow). Sources are shown.',
+           'ℹ️ No reference for boas (BCI/BCC): adult size varies too much by locality. LOCUS says so instead of giving a fake number — no false overweight alerts.',
+           'More species will be added. The weight-loss alert already works for every species.',
+           'Free.' ]
+    }
+  },
   { version:'6.22', date:'2026-12-06',
     title:{ fr:'🔍 Zoom à deux doigts + taille du texte', en:'🔍 Pinch-to-zoom + text size' },
     changes:{
@@ -10184,7 +10210,7 @@ const SPECIES_REFERENCE = [
       {q:'How long should I wait after feeding before handling?', a:'24-48 hours minimum — handling too soon after a meal increases the risk of regurgitation.'},
       {q:'How often should I handle a new kingsnake?', a:'Let it settle in for 5-7 days without handling after arrival. After that, short, regular sessions acclimate the animal better than long, rare ones.'},
     ]},
-  { id:'hognose', category:'serpent', nameFr:'Hognose (Western/Mexican)', nameEn:'Hognose (Western/Mexican)', tempWarm:33, tempCool:22, humidity:40,
+  { id:'hognose', category:'serpent', nameFr:'Hognose (Western)', nameEn:'Hognose (Western)', tempWarm:33, tempCool:22, humidity:40,
     nameLatin:'Heterodon nasicus', originFr:'Grandes Plaines d\'Amérique du Nord', originEn:'North American Great Plains', lifespanFr:'15-20 ans', lifespanEn:'15-20 years',
     habitatTypeFr:'🕳️ Fouisseur', habitatTypeEn:'🕳️ Fossorial (burrower)',
     dietFr:'Carnivore — souris congelées-décongelées suffisent (dans la nature : surtout crapauds/grenouilles). Certains hatchlings récalcitrants répondent mieux à une souris frottée sur un crapaud pour tromper l\'odorat.', dietEn:'Carnivore — frozen-thawed mice are sufficient (in the wild: mostly toads/frogs). Some reluctant hatchlings respond better to a mouse scented with toad to trick their sense of smell.',
@@ -10197,6 +10223,31 @@ const SPECIES_REFERENCE = [
     noteFr:'Espèce fouisseuse de climat semi-aride. Besoin d\'un substrat assez meuble pour s\'enfouir — priorise ce confort avant le calcul du risque d\'ingestion.',
     noteEn:'Fossorial species from a semi-arid climate. Needs loose enough substrate to burrow — prioritize that comfort need before weighing ingestion risk.',
     enclosureAdult:'36×12×12po suffit (espèce trapue mais petite — plus grand ne nuit pas)', enclosureAdultEn:'36×12×12in is enough (stocky but small species — bigger doesn\'t hurt)',
+    faqFr:[
+      {q:'⚠️ Mon hognose fait le mort / gonfle son cou comme un cobra — c\'est grave ?', a:'Non, c\'est un spectacle 100% normal et théâtral, pas une urgence médicale ni un signe d\'agressivité réelle. En ordre typique : il aplatit ses côtes du cou pour gonfler comme un capuchon (imite un cobra), siffle fort, fait de fausses attaques bouche fermée sans vraiment mordre — tout ça pour bluffer un prédateur. Si ça marche pas, certains vont jusqu\'à faire le mort (thanatose) : se retourner sur le dos, la langue sortie, parfois même relâcher une odeur désagréable, complètement immobile pendant plusieurs minutes. Ne le retourne pas pour "vérifier" — laisse-le reprendre par lui-même quand il se sent en sécurité.'},
+      {q:'Est-ce qu\'il est venimeux ? Dois-je m\'inquiéter d\'une morsure ?', a:'Techniquement oui, mais pas de quoi paniquer. Contrairement aux serpents venimeux à crocs avant, ses crocs sont situés à l\'arrière de la mâchoire (glande de Duvernoy) — il doit littéralement mâcher pour arriver à envenimer, ce qui arrive presque jamais lors d\'une simple morsure défensive rapide. Le venin est conçu pour les crapauds, pas les mammifères; chez l\'humain, ça cause au pire un peu d\'enflure/rougeur locale qui part en 24-48h, rarement plus. Pas médicalement dangereux pour une personne en santé, mais surveille une réaction allergique si ça arrive.'},
+      {q:'Pourquoi il régurgite plus facilement que d\'autres serpents ?', a:'Le hognose est particulièrement sujet à la régurgitation — respecte encore plus strictement le délai de 48h après un repas avant toute manipulation avec cette espèce qu\'avec un corn snake ou un king snake. Évite aussi de le déranger ou de changer sa température ambiante dans les heures qui suivent un repas.'},
+      {q:'Est-ce que je peux en garder deux ensemble ?', a:'Non — espèce solitaire, pas besoin de compagnie. Toujours des enclos séparés.'},
+    ],
+    faqEn:[
+      {q:'⚠️ My hognose is playing dead / puffing its neck like a cobra — is something wrong?', a:'No, it\'s a 100% normal, theatrical display, not a medical emergency or a sign of real aggression. Typical sequence: it flattens its neck ribs to puff up like a hood (mimicking a cobra), hisses loudly, makes false closed-mouth strikes without actually biting — all to bluff a predator. If that doesn\'t work, some will go as far as playing dead (thanatosis): flipping onto their back, tongue out, sometimes even releasing an unpleasant smell, completely still for several minutes. Don\'t flip it back over to "check" — let it recover on its own once it feels safe.'},
+      {q:'Is it venomous? Should I worry about a bite?', a:'Technically yes, but nothing to panic over. Unlike front-fanged venomous snakes, its fangs sit at the back of the jaw (Duvernoy\'s gland) — it has to literally chew to deliver venom, which almost never happens during a quick defensive bite. The venom is built for toads, not mammals; in humans, worst case is some local swelling/redness that clears in 24-48 hours, rarely more. Not medically dangerous for a healthy person, but watch for an allergic reaction if it happens.'},
+      {q:'Why does it regurgitate more easily than other snakes?', a:'Hognoses are particularly prone to regurgitation — respect the 48-hour post-meal handling wait even more strictly with this species than with a corn snake or kingsnake. Also avoid disturbing it or changing its ambient temperature in the hours after a meal.'},
+      {q:'Can I keep two together?', a:'No — a solitary species, doesn\'t need company. Always separate enclosures.'},
+    ]},
+  { id:'hognose_mexican', category:'serpent', nameFr:'Hognose (Mexican)', nameEn:'Hognose (Mexican)', tempWarm:30, tempCool:26, humidity:35,
+    nameLatin:'Heterodon kennerlyi', originFr:'Sud-ouest des États-Unis (sud du Texas, Nouveau-Mexique, Arizona) jusqu\'au centre-nord du Mexique — zones semi-désertiques, sols sablonneux', originEn:'Southwestern US (southern Texas, New Mexico, Arizona) to north-central Mexico — semi-desert areas, sandy soils', lifespanFr:'12-20 ans', lifespanEn:'12-20 years',
+    habitatTypeFr:'🕳️ Fouisseur', habitatTypeEn:'🕳️ Fossorial (burrower)',
+    dietFr:'Carnivore — souris congelées-décongelées suffisent (dans la nature : surtout crapauds/grenouilles). Certains hatchlings récalcitrants répondent mieux à une souris frottée sur un crapaud pour tromper l\'odorat.', dietEn:'Carnivore — frozen-thawed mice are sufficient (in the wild: mostly toads/frogs). Some reluctant hatchlings respond better to a mouse scented with toad to trick their sense of smell.',
+    feedFreqFr:'Juvénile 0-5 mois : aux 4-5 jours. 6-11 mois : aux 6-7 jours. Sub-adulte/adulte : aux 10-14 jours.', feedFreqEn:'Juvenile 0-5 months: every 4-5 days. 6-11 months: every 6-7 days. Sub-adult/adult: every 10-14 days.',
+    substrateFr:'Le plus important de toute cette liste — espèce fouisseuse, a besoin d\'une couche assez épaisse (7-10cm+) de substrat meuble pour s\'enfouir complètement. Mélange terreau/sable de jeu, ou fibre de coco. Jamais un substrat trop compact ou trop mince.', substrateEn:'The most important on this whole list — fossorial species, needs a fairly deep layer (7-10cm/3-4in+) of loose substrate to fully burrow into. Topsoil/play-sand mix, or coconut fiber. Never a substrate that\'s too compact or too shallow.',
+    uvbFr:'Zone 2 de Ferguson selon plusieurs sources (avec corn snake et python royal) — espèce fouisseuse mais qui sort parfois au soleil. UVB faible-modéré (5%) raisonnable.', uvbEn:'Ferguson zone 2 per several sources (alongside corn snakes and ball pythons) — a burrowing species that does surface into the sun sometimes. Low-moderate UVB (5%) reasonable.',
+    incubationFr:'~60 jours (fourchette 50-70), 28-30°C, humidité 65-75% — plus sec que la plupart des colubridés.', incubationEn:'~60 days (50-70 day range), 28-30°C, 65-75% humidity — drier than most colubrids.',
+    clutchesPerMatingFr:'Généralement 1 ponte par accouplement réussi par saison.', clutchesPerMatingEn:'Generally 1 clutch per successful mating per season.',
+    avgEggCountFr:'8-23 œufs.', avgEggCountEn:'8-23 eggs.',
+    noteFr:'Longtemps traité comme une sous-espèce du Western, maintenant une espèce à part. Plus petit (adulte ~38-64 cm). Chaud ~29-30 °C avec seulement une petite baisse la nuit; une lampe de basking sert rarement. Garder le substrat sec. Peu de données publiées propres à cette espèce : alimentation, incubation et ponte reprennent les valeurs du Western. Espèce fouisseuse de climat semi-aride. Besoin d\'un substrat assez meuble pour s\'enfouir — priorise ce confort avant le calcul du risque d\'ingestion.',
+    noteEn:'Long treated as a subspecies of the Western, now a species of its own. Smaller (adult ~15-25 in). Warm ~85 °F with only a small drop at night; a basking light is rarely used. Keep the substrate dry. Little published data specific to this species: feeding, incubation and clutch values are taken from the Western. Fossorial species from a semi-arid climate. Needs loose enough substrate to burrow — prioritize that comfort need before weighing ingestion risk.',
+    enclosureAdult:'Minimum ~10 gallons (espèce sédentaire et petite) — plus grand ne nuit pas', enclosureAdultEn:'~10 gallons minimum (sedentary, small species) — bigger doesn\'t hurt',
     faqFr:[
       {q:'⚠️ Mon hognose fait le mort / gonfle son cou comme un cobra — c\'est grave ?', a:'Non, c\'est un spectacle 100% normal et théâtral, pas une urgence médicale ni un signe d\'agressivité réelle. En ordre typique : il aplatit ses côtes du cou pour gonfler comme un capuchon (imite un cobra), siffle fort, fait de fausses attaques bouche fermée sans vraiment mordre — tout ça pour bluffer un prédateur. Si ça marche pas, certains vont jusqu\'à faire le mort (thanatose) : se retourner sur le dos, la langue sortie, parfois même relâcher une odeur désagréable, complètement immobile pendant plusieurs minutes. Ne le retourne pas pour "vérifier" — laisse-le reprendre par lui-même quand il se sent en sécurité.'},
       {q:'Est-ce qu\'il est venimeux ? Dois-je m\'inquiéter d\'une morsure ?', a:'Techniquement oui, mais pas de quoi paniquer. Contrairement aux serpents venimeux à crocs avant, ses crocs sont situés à l\'arrière de la mâchoire (glande de Duvernoy) — il doit littéralement mâcher pour arriver à envenimer, ce qui arrive presque jamais lors d\'une simple morsure défensive rapide. Le venin est conçu pour les crapauds, pas les mammifères; chez l\'humain, ça cause au pire un peu d\'enflure/rougeur locale qui part en 24-48h, rarement plus. Pas médicalement dangereux pour une personne en santé, mais surveille une réaction allergique si ça arrive.'},
@@ -11576,6 +11627,30 @@ function ageInMonths(birthDate){
   let months = (today.getFullYear()-b.getFullYear())*12 + (today.getMonth()-b.getMonth());
   if(today.getDate()<b.getDate()) months--;
   return months;
+}
+
+// v6.23 — Repère de poids ADULTE par espèce (gratuit, choix d'Alex le 10 déc 2026) : réduire l'écart
+// avec le python royal sans inventer de courbe juvénile. Chaque espèce = fourchette adulte sourcée
+// (par sexe quand les sources s'entendent), âge adulte, sources. noRef = AUCUN repère fiable (on le dit
+// plutôt que de donner un faux chiffre — ex. BCI/BCC : variation énorme selon la localité).
+// RÈGLE : toute nouvelle espèce ajoutée à LOCUS reçoit une entrée ici (fourchette + source, ou noRef).
+const SPECIES_ADULT_WEIGHT = {
+  corn_snake:     { adultM:24, all:[300,900], src:'Reptilia Zoo; Reptiles Magazine / PetKeen (~900 g avg)' },
+  hognose:        { adultM:24, male:[60,130], female:[150,500], src:'Reptiles Magazine (care & breeding, H. nasicus); Saskatoon Forestry Farm Park & Zoo' }, // Western seulement depuis v6.24
+  hognose_mexican:{ noRef:true, whyFr:'aucune source publiée fiable sur le poids adulte (plus petit que le Western, adulte ~38-64 cm)', whyEn:'no reliable published source on adult weight (smaller than the Western, adult ~15-25 in)' },
+  leopard_gecko:  { adultM:12, male:[60,90], female:[45,70], src:'Reptile Direct; PetMD (adults 45-65 g, 50 g+)' },
+  crested_gecko:  { adultM:18, all:[35,60], src:'Reptiles Magazine (38-45 g, up to 70 g); More Reptiles (40-60 g)' },
+  bearded_dragon: { adultM:12, all:[300,550], src:'Chewy (vets interviewed, 300-550 g); Petco (<250 g thin, >900 g obese)' },
+  boa_bci:        { noRef:true, whyFr:'la taille adulte varie énormément selon la localité (ex. Hog Island vs BCI « standard »)', whyEn:'adult size varies enormously by locality (e.g. Hog Island vs a « standard » BCI)' },
+  boa_bcc:        { noRef:true, whyFr:'la taille adulte varie énormément selon la localité', whyEn:'adult size varies enormously by locality' },
+};
+function adultWeightRangeFor(species, sex){
+  const r = SPECIES_ADULT_WEIGHT[species];
+  if(!r || r.noRef) return null;
+  if(r.all) return { min:r.all[0], max:r.all[1] };
+  if(sex==='male' && r.male) return { min:r.male[0], max:r.male[1] };
+  if(sex==='female' && r.female) return { min:r.female[0], max:r.female[1] };
+  return { min:Math.min(r.male[0], r.female[0]), max:Math.max(r.male[1], r.female[1]), unsexed:true };
 }
 
 // Repère de croissance (python royal seulement) — fourchettes larges et indicatives, construites
@@ -16011,6 +16086,40 @@ function openLogbook(id){
           ? '⚠ Rough community-sourced reference only, not a medical standard — genetics, sex (females often end up larger), and feeding schedule cause huge individual variation.'
           : '⚠ Repère indicatif basé sur des chiffres communément cités, pas un standard médical — la génétique, le sexe (les femelles finissent souvent plus grosses) et le calendrier de nourrissage causent une énorme variation individuelle.')+
         '</p>';
+    }
+  }
+  // v6.23 — Repère adulte pour les autres espèces (voir SPECIES_ADULT_WEIGHT). Mêmes seuils que le
+  // python royal (alerte sous 80 % du min ou au-dessus de 130 % du max). Adulte seulement : pas de
+  // courbe juvénile sourcée, donc rien de comparé avant l'âge adulte.
+  if((s.species||'ball_python')!=='ball_python' && s.health.weights.length){
+    const isEnA = currentLang==='en';
+    const ref = SPECIES_ADULT_WEIGHT[s.species];
+    const noteA = txt => '<p class="husbandry-health-note" style="margin-top:6px;">'+txt+'</p>';
+    if(!ref){
+      growthCompareHtml = noteA(isEnA ? 'ℹ️ No adult weight reference for this species yet — LOCUS only compares the animal to its own history.' : 'ℹ️ Pas encore de repère de poids adulte pour cette espèce — LOCUS compare seulement l\'animal à son propre historique.');
+    } else if(ref.noRef){
+      growthCompareHtml = noteA(isEnA ? 'ℹ️ No reliable adult weight reference for this species: '+ref.whyEn+'. LOCUS only compares the animal to its own history.' : 'ℹ️ Pas de repère de poids adulte fiable pour cette espèce : '+ref.whyFr+'. LOCUS compare seulement l\'animal à son propre historique.');
+    } else {
+      const ageA = ageInMonths(s.birthDate);
+      const rangeA = adultWeightRangeFor(s.species, s.sex);
+      if(ageA==null){
+        growthCompareHtml = noteA(isEnA ? 'ℹ️ Add a birth date (month at least) to compare with the typical adult weight for this species.' : 'ℹ️ Ajoute une date de naissance (au moins le mois) pour comparer au poids adulte typique de cette espèce.');
+      } else if(ageA < ref.adultM){
+        growthCompareHtml = noteA(isEnA ? 'ℹ️ Adult reference only (from '+ref.adultM+' months) — there is no reliable juvenile growth chart for this species.' : 'ℹ️ Repère adulte seulement (dès '+ref.adultM+' mois) — il n\'existe pas de courbe de croissance juvénile fiable pour cette espèce.');
+      } else {
+        const latestA = [...s.health.weights].sort((a,b)=>b.date.localeCompare(a.date))[0].value;
+        let colA, txtA;
+        if(latestA < rangeA.min*0.8){ colA='var(--rust)'; txtA = isEnA ? '🚨 Significantly underweight for an adult of this species' : '🚨 Significativement maigre pour un adulte de cette espèce'; }
+        else if(latestA < rangeA.min){ colA='var(--gold)'; txtA = isEnA ? '⬇ Below the typical adult range' : '⬇ Sous la fourchette adulte typique'; }
+        else if(latestA > rangeA.max*1.3){ colA='var(--rust)'; txtA = isEnA ? '🚨 Significantly overweight for an adult of this species' : '🚨 Significativement en surpoids pour un adulte de cette espèce'; }
+        else if(latestA > rangeA.max){ colA='var(--gold)'; txtA = isEnA ? '⬆ Above the typical adult range' : '⬆ Au-dessus de la fourchette adulte typique'; }
+        else { colA='var(--sage)'; txtA = isEnA ? '✅ Within the typical adult range' : '✅ Dans la fourchette adulte typique'; }
+        const sexNote = rangeA.unsexed ? (isEnA ? ' (unsexed: males and females combined)' : ' (non sexé : mâles et femelles combinés)') : '';
+        growthCompareHtml = '<div class="modal-row"><span style="color:'+colA+';">'+txtA+'</span><span>'+fmtWeightRange(rangeA.min, rangeA.max)+'</span></div>'+
+          noteA((isEnA
+            ? '⚠ Rough adult reference from published care sheets, not a medical standard'+sexNote+'. A female after laying will often be below it. Sources: '
+            : '⚠ Repère adulte indicatif tiré de fiches de soins publiées, pas un standard médical'+sexNote+'. Une femelle après une ponte sera souvent en dessous. Sources : ')+escapeHtml(ref.src));
+      }
     }
   }
   // Repère de croissance universel (15 sept) — pour toute espèce SANS courbe sourcée (donc tout sauf
@@ -21095,7 +21204,7 @@ function matchImportSpecies(raw){
     if(ab){ if(ab[1]==='p' && ab[2]==='regius') norm = 'ball python'; else { const hit = SPECIES_REFERENCE.find(sp=>{ const w = normalizeHeaderKey(sp.nameLatin||'').split(' '); return w[0] && w[0][0]===ab[1] && w[1]===ab[2]; }); if(hit) return { id:hit.id, known:true }; } } }
   if(['ball pythons','pythons royaux','royal pythons','pythons'].includes(norm)) norm = 'ball python'; // v4.23
   if(['piton','pyton','pithon','b python','b.python','b. python','bpython','ball piton','ball pyton','python royale','royal piton','bp python'].includes(norm)) norm = 'ball python'; // v4.38 — raccourcis et fautes de débutant — MorphMarket écrit « Ball Pythons »
-  const SHORT = { 'solomon island ground boa':'solomon_ground_boa','solomon ground boa':'solomon_ground_boa','solomon island boa':'solomon_ground_boa','ground boa':'solomon_ground_boa','sigb':'solomon_ground_boa','candoia carinata paulsoni':'solomon_ground_boa','boa des iles salomon':'solomon_ground_boa', 'grey rat snake':'gray_rat_snake','grey ratsnake':'gray_rat_snake','gray ratsnake':'gray_rat_snake','central ratsnake':'gray_rat_snake','elaphe spiloides':'gray_rat_snake','elaphe obsoleta spiloides':'gray_rat_snake','pantherophis obsoletus spiloides':'gray_rat_snake','couleuvre grise':'gray_rat_snake', 'blood':'blood_python','bloods':'blood_python','red blood python':'blood_python','pythons sanguins':'blood_python','brongersmai':'blood_python','p brongersmai':'blood_python', 'corn':'corn_snake','corns':'corn_snake','couleuvre des bles':'corn_snake','serpent des bles':'corn_snake','hognose snake':'hognose','western hognose':'hognose','hoggie':'hognose','leo':'leopard_gecko','leos':'leopard_gecko','leopard':'leopard_gecko','gecko leopard':'leopard_gecko','crestie':'crested_gecko','cresties':'crested_gecko','crested':'crested_gecko','gargoyle':'gargoyle_gecko','fat tail':'fat_tail_gecko','fat tailed gecko':'fat_tail_gecko','african fat tail':'fat_tail_gecko','beardie':'bearded_dragon','beardies':'bearded_dragon','pogona':'bearded_dragon','blue tongue':'blue_tongue_skink','bts':'blue_tongue_skink','blue tongued skink':'blue_tongue_skink','bci':'boa_bci','bcc':'boa_bcc','brb':'rainbow_boa','rainbow boa':'rainbow_boa','ackie':'ackie_monitor','sulcata':'sulcata_tortoise','res':'red_eared_slider','california king':'king_california','cal king':'king_california','florida king':'king_florida','mexican black king':'king_mexican','mbk':'king_mexican', 'chondro':'green_tree_python','chondros':'green_tree_python','chondropython':'green_tree_python','gtp':'green_tree_python','green python':'green_tree_python','green tree':'green_tree_python','morelia azurea':'green_tree_python','m viridis':'green_tree_python','python vert':'green_tree_python','pythons verts':'green_tree_python','python arboricole vert':'green_tree_python', 'etb':'emerald_tree_boa','emerald':'emerald_tree_boa','emerald boa':'emerald_tree_boa','emerald tree boas':'emerald_tree_boa','emerald tree boa':'emerald_tree_boa','corallus batesii':'emerald_tree_boa','boa emeraude':'emerald_tree_boa','boas emeraude':'emerald_tree_boa','amazon basin emerald tree boa':'emerald_tree_boa', 'eastern milk snake':'eastern_milk_snake','eastern milksnake':'eastern_milk_snake','eastern milk':'eastern_milk_snake','common milk snake':'eastern_milk_snake','common milksnake':'eastern_milk_snake','couleuvre tachetee':'eastern_milk_snake','laitier de l est':'eastern_milk_snake','lampropeltis triangulum':'eastern_milk_snake','l t triangulum':'eastern_milk_snake','l. t. triangulum':'eastern_milk_snake','l.t. triangulum':'eastern_milk_snake','honduran':'honduran_milk_snake','honduran milk snake':'honduran_milk_snake','honduran milksnake':'honduran_milk_snake','honduran milk':'honduran_milk_snake','hondurensis':'honduran_milk_snake','l t hondurensis':'honduran_milk_snake','l. t. hondurensis':'honduran_milk_snake','l.t. hondurensis':'honduran_milk_snake','l.t.hondurensis':'honduran_milk_snake','lampropeltis abnorma':'honduran_milk_snake','laitier du honduras':'honduran_milk_snake','serpent laitier du honduras':'honduran_milk_snake','tangerine honduran':'honduran_milk_snake','house snake':'african_house_snake','african house snake':'african_house_snake','brown house snake':'african_house_snake','ahs':'african_house_snake','boaedon':'african_house_snake','boaedon fuliginosus':'african_house_snake','lamprophis fuliginosus':'african_house_snake','serpent des maisons':'african_house_snake','serpent des maisons africain':'african_house_snake','cave gecko':'chinese_cave_gecko','chinese cave gecko':'chinese_cave_gecko','hainan cave gecko':'chinese_cave_gecko','ccg':'chinese_cave_gecko','goniurosaurus':'chinese_cave_gecko','goniurosaurus hainanensis':'chinese_cave_gecko','gecko des cavernes':'chinese_cave_gecko','gecko chinois des cavernes':'chinese_cave_gecko' }; // v4.29, v6.02 python vert + boa émeraude, v6.03 laitiers, serpent des maisons, gecko des cavernes
+  const SHORT = { 'solomon island ground boa':'solomon_ground_boa','solomon ground boa':'solomon_ground_boa','solomon island boa':'solomon_ground_boa','ground boa':'solomon_ground_boa','sigb':'solomon_ground_boa','candoia carinata paulsoni':'solomon_ground_boa','boa des iles salomon':'solomon_ground_boa', 'grey rat snake':'gray_rat_snake','grey ratsnake':'gray_rat_snake','gray ratsnake':'gray_rat_snake','central ratsnake':'gray_rat_snake','elaphe spiloides':'gray_rat_snake','elaphe obsoleta spiloides':'gray_rat_snake','pantherophis obsoletus spiloides':'gray_rat_snake','couleuvre grise':'gray_rat_snake', 'blood':'blood_python','bloods':'blood_python','red blood python':'blood_python','pythons sanguins':'blood_python','brongersmai':'blood_python','p brongersmai':'blood_python', 'corn':'corn_snake','corns':'corn_snake','couleuvre des bles':'corn_snake','serpent des bles':'corn_snake','hognose snake':'hognose','western hognose':'hognose','mexican hognose':'hognose_mexican','mexican hognose snake':'hognose_mexican','kennerlyi':'hognose_mexican','hoggie':'hognose','leo':'leopard_gecko','leos':'leopard_gecko','leopard':'leopard_gecko','gecko leopard':'leopard_gecko','crestie':'crested_gecko','cresties':'crested_gecko','crested':'crested_gecko','gargoyle':'gargoyle_gecko','fat tail':'fat_tail_gecko','fat tailed gecko':'fat_tail_gecko','african fat tail':'fat_tail_gecko','beardie':'bearded_dragon','beardies':'bearded_dragon','pogona':'bearded_dragon','blue tongue':'blue_tongue_skink','bts':'blue_tongue_skink','blue tongued skink':'blue_tongue_skink','bci':'boa_bci','bcc':'boa_bcc','brb':'rainbow_boa','rainbow boa':'rainbow_boa','ackie':'ackie_monitor','sulcata':'sulcata_tortoise','res':'red_eared_slider','california king':'king_california','cal king':'king_california','florida king':'king_florida','mexican black king':'king_mexican','mbk':'king_mexican', 'chondro':'green_tree_python','chondros':'green_tree_python','chondropython':'green_tree_python','gtp':'green_tree_python','green python':'green_tree_python','green tree':'green_tree_python','morelia azurea':'green_tree_python','m viridis':'green_tree_python','python vert':'green_tree_python','pythons verts':'green_tree_python','python arboricole vert':'green_tree_python', 'etb':'emerald_tree_boa','emerald':'emerald_tree_boa','emerald boa':'emerald_tree_boa','emerald tree boas':'emerald_tree_boa','emerald tree boa':'emerald_tree_boa','corallus batesii':'emerald_tree_boa','boa emeraude':'emerald_tree_boa','boas emeraude':'emerald_tree_boa','amazon basin emerald tree boa':'emerald_tree_boa', 'eastern milk snake':'eastern_milk_snake','eastern milksnake':'eastern_milk_snake','eastern milk':'eastern_milk_snake','common milk snake':'eastern_milk_snake','common milksnake':'eastern_milk_snake','couleuvre tachetee':'eastern_milk_snake','laitier de l est':'eastern_milk_snake','lampropeltis triangulum':'eastern_milk_snake','l t triangulum':'eastern_milk_snake','l. t. triangulum':'eastern_milk_snake','l.t. triangulum':'eastern_milk_snake','honduran':'honduran_milk_snake','honduran milk snake':'honduran_milk_snake','honduran milksnake':'honduran_milk_snake','honduran milk':'honduran_milk_snake','hondurensis':'honduran_milk_snake','l t hondurensis':'honduran_milk_snake','l. t. hondurensis':'honduran_milk_snake','l.t. hondurensis':'honduran_milk_snake','l.t.hondurensis':'honduran_milk_snake','lampropeltis abnorma':'honduran_milk_snake','laitier du honduras':'honduran_milk_snake','serpent laitier du honduras':'honduran_milk_snake','tangerine honduran':'honduran_milk_snake','house snake':'african_house_snake','african house snake':'african_house_snake','brown house snake':'african_house_snake','ahs':'african_house_snake','boaedon':'african_house_snake','boaedon fuliginosus':'african_house_snake','lamprophis fuliginosus':'african_house_snake','serpent des maisons':'african_house_snake','serpent des maisons africain':'african_house_snake','cave gecko':'chinese_cave_gecko','chinese cave gecko':'chinese_cave_gecko','hainan cave gecko':'chinese_cave_gecko','ccg':'chinese_cave_gecko','goniurosaurus':'chinese_cave_gecko','goniurosaurus hainanensis':'chinese_cave_gecko','gecko des cavernes':'chinese_cave_gecko','gecko chinois des cavernes':'chinese_cave_gecko' }; // v4.29, v6.02 python vert + boa émeraude, v6.03 laitiers, serpent des maisons, gecko des cavernes
   if(SHORT[norm]) return { id:SHORT[norm], known:true };
   if(!norm) return { id:'ball_python', known:true };
   if(['python royal','ball python','royal python','python regius','ball','python','ball_python','bp'].includes(norm)) return { id:'ball_python', known:true };
@@ -25024,7 +25133,7 @@ const PREY_TYPES = {
 // règle par espèce individuelle, pour rester gérable. "Autre"/inconnu retombe sur rongeurs (le cas
 // le plus courant historiquement dans LOCUS) plutôt que de rien proposer du tout.
 function preyTypesForSpecies(speciesId){
-  const rodentEaters = ['ball_python','blood_python','green_tree_python','emerald_tree_boa','gray_rat_snake','solomon_ground_boa','corn_snake','king_california','king_florida','king_mexican','hognose','eastern_milk_snake','honduran_milk_snake','african_house_snake'];
+  const rodentEaters = ['ball_python','blood_python','green_tree_python','emerald_tree_boa','gray_rat_snake','solomon_ground_boa','corn_snake','king_california','king_florida','king_mexican','hognose','hognose_mexican','eastern_milk_snake','honduran_milk_snake','african_house_snake'];
   if(!speciesId || rodentEaters.includes(speciesId)) return ['mouse','rat','asf','gerbil'];
   // Les boas adultes (surtout la BCC, plus grosse) peuvent prendre des proies bien plus grosses
   // qu'un python royal ou un corn snake à l'âge adulte — d'où l'ajout lapin/cochon d'Inde ici
@@ -25455,7 +25564,7 @@ function setPreyType(id, type){
 // dragon barbu suivent les âges écrits dans leur fiche (adulte dès 12 mois). Le python royal garde
 // DEFAULT_FEEDING_INTERVAL (comportement inchangé). La valeur de la fiche (feedingIntervalDays) prime.
 const SPECIES_FEED_DAYS = {
-  corn_snake:[7,7,10], king_california:[5,7,10], king_florida:[5,7,10], king_mexican:[5,7,10], hognose:[4,6,10],
+  corn_snake:[7,7,10], king_california:[5,7,10], king_florida:[5,7,10], king_mexican:[5,7,10], hognose:[4,6,10], hognose_mexican:[4,6,10],
   blood_python:[7,7,14], green_tree_python:[6,8,12], emerald_tree_boa:[10,17,21], eastern_milk_snake:[5,7,10], honduran_milk_snake:[7,7,10], african_house_snake:[6,7,10], gray_rat_snake:[5,7,10], solomon_ground_boa:[7,7,14], boa_bci:[5,7,14], boa_bcc:[5,7,14], boa_argentin:[5,7,14], rainbow_boa:[5,7,10],
   leopard_gecko:[1,2,3], chinese_cave_gecko:[1,2,3], fat_tail_gecko:[1,2,3], crested_gecko:[1,1,2], gargoyle_gecko:[1,1,2],
   bearded_dragon:[1,1,1], croc_skink_red:[1,1,2], croc_skink_white:[1,1,2], blue_tongue_skink:[1,1,2],
@@ -25465,7 +25574,7 @@ const SPECIES_FEED_DAYS = {
   ackie_monitor:[1,1,2], savannah_monitor:[1,1,2], black_throated_monitor:[1,1,2], water_monitor:[1,1,2],
   reeves_turtle:[1,1,2], diamondback_terrapin:[1,1,2], mata_mata:[2,2,2]
 };
-const SPECIES_ADULT_AT_12M = ['hognose','bearded_dragon'];
+const SPECIES_ADULT_AT_12M = ['hognose','hognose_mexican','bearded_dragon'];
 function speciesDefaultFeedDays(s){
   const d = s && SPECIES_FEED_DAYS[s.species];
   if(!d) return null;
@@ -39680,7 +39789,7 @@ function renderSpeciesGuidesList(){
     const rows = items.map(sp=>{
       // Version courte pour ce tableau seulement (liens publics) — le nom complet reste utilisé
       // ailleurs (ex. sélecteur d'espèce à l'ajout d'un reptile), ici c'est juste pour tenir sur 1 ligne.
-      const shortLabel = sp.id==='hognose' ? 'Hognose' : (isEn?sp.nameEn:sp.nameFr);
+      const shortLabel = isEn?sp.nameEn:sp.nameFr; // v6.24 — Western et Mexican séparés : le nom complet distingue les deux
       return '<div class="modal-row"><a href="'+publicGuideUrl(sp.id)+'" target="_blank" rel="noopener" style="color:var(--ink);text-decoration:underline;text-decoration-color:var(--gold);">'+shortLabel+'</a>'+
         '<button class="sc-btn" onclick="copySpeciesGuideLink(\''+sp.id+'\')">'+(isEn?'Copy link':'Copier le lien')+'</button></div>';
     }).join('');
@@ -39762,7 +39871,7 @@ function speciesClutchInfoBlockHtml(clutchesText, eggsText, isEn){
 // partagés avant ce changement continuent de marcher), mais les NOUVEAUX liens copiés utilisent
 // désormais l'URL statique. Regénérer les fichiers du dossier guides/ (script generate_static_guides.py)
 // à chaque changement de contenu d'espèce.
-var GUIDES_WITHOUT_STATIC_PAGE = []; // v5.24 — vide depuis v5.29 (pages blood-python et gray-rat-snake générées par generate_static_guides.py)
+var GUIDES_WITHOUT_STATIC_PAGE = []; // v6.25 — pages hognose-mexican(-en).html ajoutées dans guides/ // v5.24 — vide depuis v5.29 (pages blood-python et gray-rat-snake générées par generate_static_guides.py)
 function publicGuideUrl(speciesId){
   // Cas spécial (2 septembre) — l'id interne est 'prey_sizes' mais le fichier statique généré
   // s'appelle prey-size-lexicon.html (nom plus descriptif choisi au moment de la génération). Sans
