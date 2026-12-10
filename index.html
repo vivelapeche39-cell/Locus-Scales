@@ -2445,7 +2445,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.33';
+const APP_VERSION = '2026.09.01.6.34';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5835,6 +5835,15 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.34', date:'2026-12-10',
+    title:{ fr:'🏢 Cartes QR : nom de ta compagnie', en:'🏢 QR cards: your company name' },
+    changes:{
+      fr:[ '🏢 Ajoute le nom de ta compagnie en haut de chaque carte, à gauche, centré ou à droite, en plus de ton logo. Par défaut, le titre de Ma vitrine s\'il est rempli.',
+           'Gratuit.' ],
+      en:[ '🏢 Add your company name at the top of every card, left, centered or right, along with your logo. By default, the title of My showcase if filled in.',
+           'Free.' ]
+    }
+  },
   { version:'6.33', date:'2026-12-10',
     title:{ fr:'☁️ Cartes QR : sur tous tes appareils + PDF', en:'☁️ QR cards: on all your devices + PDF' },
     changes:{
@@ -17152,6 +17161,7 @@ var QRC_FIELDS = [
   { key:'weight', fr:'Dernier poids', en:'Last weight' }, { key:'slot', fr:'Rack, rangée et bac', en:'Rack, row and tub' },
   { key:'website', fr:'Mon site web', en:'My website' }, { key:'locus', fr:'locusscales.com', en:'locusscales.com' }, // v6.30
   { key:'freeText', fr:'Ligne de texte libre', en:'Free text line' }, // v6.32
+  { key:'company', fr:'Nom de la compagnie (en haut)', en:'Company name (at the top)' }, // v6.34
 ];
 // v6.30 — logo de l'éleveur (paliers payants après la bêta) : image réduite, gardée dans ce téléphone
 var QRC_LOGO_KEY = 'locus_qrcard_logo_v1';
@@ -17196,6 +17206,13 @@ function qrcCardColors(){
 function loadQrcTexts(){ try{ return JSON.parse(localStorage.getItem(QRC_TEXT_KEY)||'{}')||{}; }catch(e){ return {}; } }
 var qrcTexts = loadQrcTexts();
 function qrcFreeTextFor(s){ const t = (qrcTexts[s.id]!=null && qrcTexts[s.id]!=='') ? qrcTexts[s.id] : (qrcPrefs.freeText||''); return String(t).slice(0,60); }
+// v6.34 — nom de la compagnie en haut de la carte (gratuit) ; par défaut le titre de Ma vitrine s'il est rempli
+function qrcCompany(){
+  let c = qrcPrefs.company || '';
+  if(!c){ try{ if(typeof _vitrineRow!=='undefined' && _vitrineRow && _vitrineRow.title) c = _vitrineRow.title; }catch(e){} }
+  return String(c||'').slice(0,50);
+}
+function setQrcCompany(v){ qrcPrefs.company = String(v||'').trim().slice(0,50); saveQrcPrefs(); renderQrCardsModal(); }
 function setQrcFreeText(v){ qrcPrefs.freeText = String(v||'').slice(0,60); saveQrcPrefs(); renderQrCardsModal(); }
 function setQrcAnimalText(id, v){ v = String(v||'').slice(0,60); if(v) qrcTexts[id] = v; else delete qrcTexts[id]; try{ localStorage.setItem(QRC_TEXT_KEY, JSON.stringify(qrcTexts)); }catch(e){} qrcTouch(); }
 function loadQrcTemplates(){ try{ const a = JSON.parse(localStorage.getItem(QRC_TPL_KEY)||'[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
@@ -17256,7 +17273,7 @@ async function qrcRemoveLogoRemote(){
   qrcTouch();
 }
 function loadQrcPrefs(){
-  const d = { size:'m', photo:'left', photoSize:'m', qrPos:'right', qrBg:'white', qrSize:'m', logoPos:'off', website:'', textH:'auto', textV:'middle', border:'thin', borderColor:'gray', corners:'round', gap:'m', cutLines:'off', cardBg:'white', cardBgCustom:'#f3ead8', nameColor:'auto', nameColorCustom:'#b8903a', font:'simple', sexBand:'off', freeText:'', f:{ name:true, id:true, sex:true, genetics:true, species:false, birthDate:true, parents:false, weight:false, slot:false, website:true, locus:true, freeText:true } };
+  const d = { size:'m', photo:'left', photoSize:'m', qrPos:'right', qrBg:'white', qrSize:'m', logoPos:'off', website:'', textH:'auto', textV:'middle', border:'thin', borderColor:'gray', corners:'round', gap:'m', cutLines:'off', cardBg:'white', cardBgCustom:'#f3ead8', nameColor:'auto', nameColorCustom:'#b8903a', font:'simple', sexBand:'off', freeText:'', company:'', companyAlign:'center', f:{ name:true, id:true, sex:true, genetics:true, species:false, birthDate:true, parents:false, weight:false, slot:false, website:true, locus:true, freeText:true, company:true } };
   try{ const r = JSON.parse(localStorage.getItem(QRC_KEY)||'null'); if(r){ Object.assign(d, r); d.f = Object.assign({}, d.f, r.f||{}); } }catch(e){}
   return d;
 }
@@ -17314,6 +17331,8 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   const CC = qrcCardColors();
   const txtColor = bg ? '#fff' : CC.text, subColor = bg ? '#f1e9d8' : CC.sub, nameCol = bg ? (P.nameColor==='auto' ? '#fff' : CC.name) : CC.name;
   const lines = qrcLines(s, isEn);
+  const compTxt = (P.f.company && qrcCompany()) ? qrcCompany() : ''; // v6.34
+  const compSize = Math.round(Z.line*1.15*10)/10, compIn = compTxt ? compSize*1.35/72 + 0.05 : 0;
   // v6.31 — position du texte (horizontal / vertical) au choix
   const tH = (P.textH && P.textH!=='auto') ? P.textH : ((P.qrPos==='top'||P.qrPos==='bottom') ? 'center' : 'left');
   const tV = ({top:'flex-start', bottom:'flex-end'})[P.textV] || 'safe center';
@@ -17326,7 +17345,7 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   const side = !!(src && (P.photo==='left' || P.photo==='right')), topP = !!(src && P.photo==='top');
   // Espace réel laissé au QR + texte (le QR rapetisse au besoin pour que le texte reste visible)
   const bIn = ((({none:0, thin:1.5, thick:4})[P.border] ?? 1.5)*2)/96 + 0.03; // v6.31 — la bordure prend de la place
-  const availW = Z.w - 2*pad - bIn - (side ? Z.w*frac + gap : 0), availH = Z.h - 2*pad - bIn - (topP ? Z.h*frac + gap : 0);
+  const availW = Z.w - 2*pad - bIn - (side ? Z.w*frac + gap : 0), availH = Z.h - 2*pad - bIn - compIn - (topP ? Z.h*frac + gap : 0);
   // v6.31 — le logo dans un coin ne cache plus le texte : on lui garde sa place dans la zone QR + texte
   const hasLogo = !!(P.logoPos && P.logoPos!=='off' && P.logoPos!=='name' && hasAccess('qrcBreederLogo') && safeImageSrc(qrcLogo()));
   const lgIn = ({s:.35,m:.45,l:.6})[P.size] || .45;
@@ -17334,7 +17353,8 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   if(hasLogo){
     const lv = P.logoPos.charAt(0), lh = P.logoPos.charAt(1); // t/b, l/r
     const overPhoto = (side && ((P.photo==='left' && lh==='l') || (P.photo==='right' && lh==='r'))) || (topP && lv==='t');
-    if(!overPhoto){ mPadIn = lgIn-0.02; mPad = (lv==='t' ? 'padding-top:' : 'padding-bottom:')+mPadIn.toFixed(2)+'in;'; }
+    // le bandeau du nom de compagnie occupe déjà le haut : le logo d'un coin du haut n'a besoin que du reste
+    if(!overPhoto){ mPadIn = Math.max(0, lgIn-0.02 - (lv==='t' ? compIn : 0)); mPad = (lv==='t' ? 'padding-top:' : 'padding-bottom:')+mPadIn.toFixed(2)+'in;'; }
   }
   // Hauteur du texte (en po) : le QR rapetisse pour que toutes les lignes restent lisibles
   const nameLogoIn = (P.logoPos==='name' && hasAccess('qrcBreederLogo') && safeImageSrc(qrcLogo())) ? Z.name*1.6/72 + 0.03 : 0;
@@ -17368,7 +17388,14 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   const sexCol = s.sex==='male' ? '#4a8fd6' : s.sex==='female' ? '#e07aa6' : '#9a9a9a';
   const band = P.sexBand==='top' ? '<div style="position:absolute;left:0;right:0;top:0;height:0.07in;background:'+sexCol+';z-index:4;"></div>' : P.sexBand==='left' ? '<div style="position:absolute;left:0;top:0;bottom:0;width:0.07in;background:'+sexCol+';z-index:4;"></div>' : '';
   return '<div class="qrc" style="position:relative;overflow:hidden;width:'+Z.w+'in;height:'+Z.h+'in;box-sizing:border-box;border:'+(bwPx?bwPx+'px solid '+bCol:'none')+';border-radius:'+rad+';'+cut+'background:'+CC.bg+';font-family:'+(QRC_FONTS[P.font]||QRC_FONTS.simple)+';">'+bgHtml+band+
-    '<div style="position:relative;z-index:1;width:100%;height:100%;box-sizing:border-box;padding:'+pad+'in;display:flex;flex-direction:'+outerDir+';gap:0.08in;align-items:stretch;">'+inner+'</div>'+logoHtml+locusHtml+'</div>';
+    (function(){
+      if(!compTxt) return '<div style="position:relative;z-index:1;width:100%;height:100%;box-sizing:border-box;padding:'+pad+'in;display:flex;flex-direction:'+outerDir+';gap:0.08in;align-items:stretch;">'+inner+'</div>';
+      const lgSide = (hasLogo && P.logoPos.charAt(0)==='t') ? (P.logoPos.charAt(1)==='l' ? 'padding-left:' : 'padding-right:')+lgIn.toFixed(2)+'in;' : '';
+      const al = ({left:'left', right:'right'})[P.companyAlign] || 'center';
+      return '<div style="position:relative;z-index:1;width:100%;height:100%;box-sizing:border-box;padding:'+pad+'in;display:flex;flex-direction:column;gap:0.05in;">'+
+        '<div style="flex-shrink:0;box-sizing:border-box;'+lgSide+'text-align:'+al+';font-weight:bold;font-size:'+compSize+'pt;line-height:1.3;letter-spacing:0.5px;color:'+nameCol+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+escapeHtml(compTxt)+'</div>'+
+        '<div style="flex:1;min-height:0;display:flex;flex-direction:'+outerDir+';gap:0.08in;align-items:stretch;">'+inner+'</div></div>';
+    })()+logoHtml+locusHtml+'</div>';
 }
 // v6.31 — à l'impression : lignes de coupe = cadre carré en pointillé au milieu de l'espace entre les cartes
 function qrcPrintCell(html){
@@ -17497,6 +17524,9 @@ function qrcLayoutHtml(isEn){
     '</div>'+
     '<label style="display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--ink-dim);margin:8px 0;">🌐 '+(isEn?'My website (shown if « My website » is checked)':'Mon site web (affiché si « Mon site web » est coché)')+
       '<input type="url" value="'+escapeHtml(P.website||qrcWebsite())+'" placeholder="monsite.com" onchange="setQrcWebsite(this.value);renderQrCardsModal();" style="font-size:16px;padding:10px;box-sizing:border-box;width:100%;"/></label>'+
+    '<label style="display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--ink-dim);margin:8px 0;">🏢 '+(isEn?'Company name at the top (shown if « Company name » is checked)':'Nom de la compagnie en haut (affiché si « Nom de la compagnie » est coché)')+
+      '<input type="text" maxlength="50" value="'+escapeHtml(P.company||qrcCompany())+'" placeholder="'+(isEn?'Ex.: Northern Scales':'Ex. : Écailles du Nord')+'" onchange="setQrcCompany(this.value)" style="font-size:16px;padding:10px;box-sizing:border-box;width:100%;"/></label>'+
+    '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">'+sel('companyAlign', isEn?'Company name: position':'Nom de la compagnie : position', [['left', isEn?'Left':'À gauche'], ['center', isEn?'Centered':'Centré'], ['right', isEn?'Right':'À droite']])+'</div>'+
     '<label style="display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--ink-dim);margin:8px 0;">✏️ '+(isEn?'Free text line on every card (shown if « Free text line » is checked). To change it for one animal, tap ✏️ next to its name.':'Ligne de texte libre sur toutes les cartes (si « Ligne de texte libre » est coché). Pour un seul animal, touche ✏️ à côté de son nom.')+
       '<input type="text" maxlength="60" value="'+escapeHtml(P.freeText||'')+'" placeholder="'+(isEn?'Ex.: Do not feed':'Ex. : Ne pas nourrir')+'" onchange="setQrcFreeText(this.value)" style="font-size:16px;padding:10px;box-sizing:border-box;width:100%;"/></label>'+
     (function(){
