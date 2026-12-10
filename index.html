@@ -1883,6 +1883,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           <select id="pairing-project"></select>
         </label>
         <button class="save-btn" data-i18n="recordPairingBtn" onclick="addPairing()">Enregistrer l'accouplement</button>
+        <button class="sc-btn" type="button" onclick="openPairingImport()">📥 <span data-i18n="importPairingsBtn">Importer des accouplements</span></button>
       </div>
       <div id="lastyear-reference"></div>
       <div id="outcomes-view"></div>
@@ -2445,7 +2446,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.38';
+const APP_VERSION = '2026.09.01.6.41';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5835,6 +5836,35 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.41', date:'2026-12-10',
+    title:{ fr:'🔧 Mode Verrou : choix du couple', en:'🔧 Lock Mode: choosing the pair' },
+    changes:{
+      fr:[ '🔧 Reproduction › Mode Verrou : les listes du mâle et de la femelle étaient vides à l\'ouverture tant qu\'on ne changeait pas de sous-onglet. Corrigé.' ],
+      en:[ '🔧 Breeding › Lock Mode: the male and female lists were empty when opening it until you switched sub-tabs. Fixed.' ]
+    }
+  },
+  { version:'6.40', date:'2026-12-10',
+    title:{ fr:'📋 Accouplements : colle ta liste', en:'📋 Pairings: paste your list' },
+    changes:{
+      fr:[ '📋 Reproduction › « Importer des accouplements » : en plus d\'un fichier, tu peux coller une liste, une ligne par couple (ex. « Ziggy x Pebble 2026-11-02 »). Pratique puisque MorphMarket n\'exporte pas les accouplements.',
+           'Gratuit.' ],
+      en:[ '📋 Breeding › « Import pairings »: besides a file, you can paste a list, one pairing per line (e.g. « Ziggy x Pebble 2026-11-02 »). Handy since MorphMarket doesn\'t export pairings.',
+           'Free.' ]
+    }
+  },
+  { version:'6.39', date:'2026-12-10',
+    title:{ fr:'🔗 Carte de vente, sans QR, noir et blanc + import d\'accouplements', en:'🔗 Sale card, no QR, black and white + pairing import' },
+    changes:{
+      fr:[ '🔗 Cartes QR › « Le QR mène à » : ton étiquette de bac (privée), la fiche partagée de l\'animal (carte de vente : l\'acheteur voit ce que tu as choisi dans « Partager la fiche »), ou aucun QR.',
+           '⚫ Bouton « Noir et blanc » : la carte se règle en un toucher pour économiser l\'encre.',
+           '📥 Reproduction › « Importer des accouplements (CSV / Excel) » : une colonne mâle, une colonne femelle (nom ou ID de l\'animal dans LOCUS), une date si tu veux. Aperçu avant d\'ajouter quoi que ce soit.',
+           'Gratuit.' ],
+      en:[ '🔗 QR cards › « The QR opens »: your tub label (private), the animal\'s shared page (sale card: the buyer sees what you chose in « Share this animal\'s page »), or no QR.',
+           '⚫ « Black and white » button: the card is set in one tap to save ink.',
+           '📥 Breeding › « Import pairings (CSV / Excel) »: one column for the male, one for the female (name or ID of the animal in LOCUS), a date if you want. Preview before anything is added.',
+           'Free.' ]
+    }
+  },
   { version:'6.38', date:'2026-12-10',
     title:{ fr:'🏢 Nom de compagnie où tu veux + aperçu sans blocage', en:'🏢 Company name where you want + preview without freezing' },
     changes:{
@@ -8122,7 +8152,7 @@ const I18N = {
     valueNote: 'Ajoute un prix estimé (à ta devise) dans chaque ligne ci-dessus. « Valeur attendue » = probabilités × nombre d\'œufs choisi × prix. « Valeur réelle » = ce que tu as coché ci-dessus × prix. LOCUS retient ton dernier prix pour chaque résultat (réservé au palier Première ponte et Illimité après la bêta). Les prix ne sont pas fournis automatiquement — le marché varie trop pour que je les invente, à toi de les entrer.',
     // Phase 2 — Mes reptiles
     newReptileTitle: 'Nouveau reptile',
-    filtersSortBtn: 'Filtres & tri', mineMoreBtn: 'Plus', lineageMenuBtn: 'Santé des lignées', qrCardsMenuBtn: 'Cartes QR à imprimer',
+    filtersSortBtn: 'Filtres & tri', importPairingsBtn: 'Importer des accouplements', mineMoreBtn: 'Plus', lineageMenuBtn: 'Santé des lignées', qrCardsMenuBtn: 'Cartes QR à imprimer',
     ficheLabel: 'FICHE',
     sexMale: 'Mâle',
     sexFemale: 'Femelle',
@@ -8721,7 +8751,7 @@ const I18N = {
     valueNote: 'Add an estimated price (in your currency) on each row above. "Expected Value" = probability × chosen egg count × price. "Actual Value" = what you checked off above × price. LOCUS remembers your last price for each result (reserved for the First Clutch and Unlimited tiers after the beta). Prices aren\'t provided automatically — the market varies too much for us to guess, you enter them.',
     // Phase 2 — My Reptiles
     newReptileTitle: 'New Reptile',
-    filtersSortBtn: 'Filters & sort', mineMoreBtn: 'More', lineageMenuBtn: 'Lineage health', qrCardsMenuBtn: 'QR cards to print',
+    filtersSortBtn: 'Filters & sort', importPairingsBtn: 'Import pairings', mineMoreBtn: 'More', lineageMenuBtn: 'Lineage health', qrCardsMenuBtn: 'QR cards to print',
     ficheLabel: 'RECORD',
     sexMale: 'Male',
     sexFemale: 'Female',
@@ -10244,7 +10274,7 @@ function showTab(tab){
   if(tab==='dash'){ renderDashboard(); }
   if(tab==='elevage'){ renderLayoutPrefs(); renderRackGrid(); renderTerrariumList(); renderTourGrid(); renderTourLayoutPrefs(); renderPairingForm(); renderTimeline(); renderHealthLog(); }
   if(tab==='ventes'){ renderSalesView(); }
-  if(tab==='incubation'){ renderClutchForm(); renderClutches(); }
+  if(tab==='incubation'){ renderClutchForm(); renderClutches(); try{ renderLockModePairingSelects(); renderLockModeGrid(); }catch(e){ console.warn('LOCUS: mode verrou', e); } } // v6.41 — Mode Verrou est le sous-onglet ouvert par défaut : ses listes restaient vides tant qu'on ne changeait pas de sous-onglet
   if(tab==='utilitaire'){ try{ renderPreyChart(); }catch(e){ console.error('renderPreyChart error:', e); } try{ renderHusbandryFaq(); }catch(e){ console.error('renderHusbandryFaq error:', e); } try{ renderMyths(); }catch(e){} try{ renderChecklist(); }catch(e){} try{ renderSuppliers(); }catch(e){} try{ renderGlossary(); try{ renderRodentGuide(); }catch(e2){ console.error('renderRodentGuide error:', e2); } }catch(e){} try{ renderPreBuyCalculator(); }catch(e){ console.error('renderPreBuyCalculator error:', e); } try{ renderCommunityFaq(); }catch(e){ console.error('renderCommunityFaq error:', e); } }
   if(tab==='fiscal'){ renderFiscalView(); }
   if(tab==='valeur'){ renderValeurView(); }
@@ -17309,7 +17339,7 @@ async function qrcRemoveLogoRemote(){
   qrcTouch();
 }
 function loadQrcPrefs(){
-  const d = { size:'m', photo:'left', photoSize:'m', qrPos:'right', qrBg:'white', qrSize:'m', logoPos:'off', website:'', textH:'auto', textV:'middle', border:'thin', borderColor:'gray', corners:'round', gap:'m', cutLines:'off', cardBg:'white', cardBgCustom:'#f3ead8', nameColor:'auto', nameColorCustom:'#b8903a', font:'simple', sexBand:'off', freeText:'', company:'', companyAlign:'center', companyPos:'card', f:{ name:true, id:true, sex:true, genetics:true, species:false, birthDate:true, parents:false, weight:false, slot:false, website:true, locus:true, freeText:true, company:true } };
+  const d = { size:'m', photo:'left', photoSize:'m', qrPos:'right', qrBg:'white', qrSize:'m', logoPos:'off', website:'', textH:'auto', textV:'middle', border:'thin', borderColor:'gray', corners:'round', gap:'m', cutLines:'off', cardBg:'white', cardBgCustom:'#f3ead8', nameColor:'auto', nameColorCustom:'#b8903a', font:'simple', sexBand:'off', freeText:'', company:'', companyAlign:'center', companyPos:'card', qrTarget:'tub', f:{ name:true, id:true, sex:true, genetics:true, species:false, birthDate:true, parents:false, weight:false, slot:false, website:true, locus:true, freeText:true, company:true } };
   try{ const r = JSON.parse(localStorage.getItem(QRC_KEY)||'null'); if(r){ Object.assign(d, r); d.f = Object.assign({}, d.f, r.f||{}); } }catch(e){}
   return d;
 }
@@ -17334,10 +17364,10 @@ function qrcSvg(text, transparent){
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+N+' '+N+'" shape-rendering="crispEdges" style="width:100%;height:100%;display:block;">'+
     (transparent ? '' : '<rect width="'+N+'" height="'+N+'" fill="#fff"/>')+'<path d="'+d+'" fill="#000"/></svg>';
 }
-function qrcQrBox(s, inch, transparent){
+function qrcQrBox(s, inch, transparent, data){
   const logo = location.origin + location.pathname.replace(/[^/]*$/, '') + 'icons/icon-192.png';
   const lp = (inch*0.22).toFixed(3);
-  return '<div style="position:relative;width:'+inch+'in;height:'+inch+'in;flex-shrink:0;align-self:center;">'+qrcSvg(buildQrData(s), transparent)+
+  return '<div style="position:relative;width:'+inch+'in;height:'+inch+'in;flex-shrink:0;align-self:center;">'+qrcSvg(data || buildQrData(s), transparent)+
     '<img src="'+logo+'" alt="" style="position:absolute;left:50%;top:50%;width:'+lp+'in;height:'+lp+'in;transform:translate(-50%,-50%);border:0.03in solid #fff;border-radius:0.05in;background:#fff;"/></div>';
 }
 function qrcLines(s, isEn){
@@ -17370,7 +17400,7 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   const compAll = (P.f.company && qrcCompany()) ? qrcCompany() : ''; // v6.34
   // v6.38 — emplacement du nom de compagnie : haut de la carte, au-dessus du texte, du QR ou du logo de côté
   const logoSideEarly = (P.logoPos==='left' || P.logoPos==='right') && hasAccess('qrcBreederLogo') && !!safeImageSrc(qrcLogo());
-  let cPos = P.companyPos || 'card'; if(cPos==='logo' && !logoSideEarly) cPos = 'card';
+  let cPos = P.companyPos || 'card'; if(cPos==='logo' && !logoSideEarly) cPos = 'card'; if(cPos==='qr' && P.qrTarget==='none') cPos = 'text';
   const compTxt = cPos==='card' ? compAll : '';
   const compSize = Math.round(Z.line*1.15*10)/10, compIn = compTxt ? compSize*1.35/72 + 0.05 : 0;
   const compLineIn = compSize*1.35/72 + 0.03;
@@ -17383,7 +17413,9 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
     ((cPos==='text' && compAll) ? compDiv('inherit') : '')+
     (P.f.name ? '<div style="color:'+nameCol+';font-weight:bold;font-size:__NAMESZ__pt;line-height:1.1;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(snakeName(s))+'</div>' : '')+
     lines.map(l=>'<div style="font-size:__LINESZ__pt;line-height:1.25;flex-shrink:0;color:'+subColor+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(l)+'</div>').join('')+'</div>';
-  let vert = (P.qrPos==='top'||P.qrPos==='bottom');
+  // v6.39 — le QR mène à : étiquette de bac (privée), fiche partagée (carte de vente) ou aucun QR
+  const noQr = P.qrTarget==='none';
+  let vert = !noQr && (P.qrPos==='top'||P.qrPos==='bottom');
   let frac = {s:.26,m:.36,l:.46}[P.photoSize] || .36; const gap = 0.08;
   // v6.36 — logo sur un côté (comme la photo) ou en fond dans la zone sans photo
   const logoSrc0 = (P.logoPos && P.logoPos!=='off' && hasAccess('qrcBreederLogo')) ? safeImageSrc(qrcLogo()) : '';
@@ -17410,7 +17442,7 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   let textIn = nameLogoIn + ((cPos==='text' && compAll) ? compLineIn : 0) + (P.f.name ? Z.name*1.15/72 : 0) + lines.length*Z.line*1.3/72 + (vert ? qrCompIn : 0);
   // v6.37 — la carte s'adapte quand tout ne rentre pas (demande d'Alex), dans cet ordre :
   // 1) QR en dessous/au-dessus → à côté du texte ; 2) photo du haut plus petite ; 3) texte plus petit (jusqu'à 70 %).
-  const minQ = 0.6;
+  const minQ = noQr ? 0 : 0.6;
   let fontScale = 1;
   if(vert && availH - mPadIn - textIn - gap < minQ && availW*0.55 >= minQ && availH - mPadIn >= minQ) vert = false;
   const needH = ()=> mPadIn + textIn + (vert ? gap + minQ : 0);
@@ -17426,7 +17458,7 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   // largeur : photo ou logo de côté plus étroits, sinon QR sous le texte (si la hauteur le permet)
   const maxLen = Math.max(1, ...lines.map(l=>String(l).length));
   const needTW = maxLen*0.52*Z.line*fontScale/72;
-  const estQ = ()=> Math.max(minQ, Math.min(Z.qr[P.qrSize]||Z.qr.m, availH - mPadIn, availW*0.55, availW - gap - needTW));
+  const estQ = ()=> noQr ? -gap : Math.max(minQ, Math.min(Z.qr[P.qrSize]||Z.qr.m, availH - mPadIn, availW*0.55, availW - gap - needTW));
   const textW = ()=> vert ? availW : availW - estQ() - gap;
   if(textW() < needTW && side){ const nf = Math.max(0.2, frac - (needTW - textW())/Z.w); availW += Z.w*(frac-nf); frac = nf; }
   if(textW() < needTW && logoSide){ const nl = Math.max(Z.w*((cPos==='logo' && compAll) ? 0.2 : 0.12), lwIn - (needTW - textW())); availW += lwIn - nl; lwIn = Math.round(nl*100)/100; }
@@ -17437,12 +17469,13 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   let qIn = Z.qr[P.qrSize]||Z.qr.m;
   qIn = vert ? Math.min(qIn, availH - mPadIn - textIn - gap, availW) : Math.min(qIn, availH - mPadIn - qrCompIn, availW*0.55, Math.max(minQ, availW - gap - needTW)); // v6.37 — le QR laisse la largeur au texte
   qIn = Math.max(0.45, Math.round(qIn*100)/100);
-  if(opt.measure) return qIn;
+  if(opt.measure) return noQr ? 99 : qIn;
   if(opt.qIn) qIn = Math.min(qIn, opt.qIn);
-  let Q = qrcQrBox(s, qIn, P.qrBg==='clear');
+  const qData = (P.qrTarget==='show' && s.showToken) ? showUrlFor(s.showToken) : null;
+  let Q = noQr ? '' : qrcQrBox(s, qIn, P.qrBg==='clear', qData);
   if(qrCompIn) Q = '<div style="display:flex;flex-direction:column;align-items:center;gap:0.02in;flex-shrink:0;align-self:center;max-width:'+Math.max(qIn, 1.6).toFixed(2)+'in;">'+compDiv('center')+Q+'</div>';
   // v6.36 — un nom long rapetisse (jusqu'à 65 %) au lieu d'être coupé par « … »
-  const txtW = Math.max(0.5, (vert ? availW : availW - qIn - gap) - 0.04);
+  const txtW = Math.max(0.5, (vert || noQr ? availW : availW - qIn - gap) - 0.04);
   const nmLen = Math.max(1, snakeName(s).length);
   const nameSz = Math.round(Math.max(Z.name*0.65*fontScale, Math.min(Z.name*fontScale, txtW*72/(0.6*nmLen)))*10)/10;
   T = T.replace('__NAMESZ__', String(nameSz));
@@ -17516,6 +17549,7 @@ async function downloadQrCardsPdf(){
   const Z = QRC_SIZES[qrcPrefs.size] || QRC_SIZES.m, g = QRC_GAPS[qrcPrefs.gap] || QRC_GAPS.m, cut = qrcPrefs.cutLines==='on';
   const W = 7.9, H = 10.4, cw = cut ? Z.w+g : Z.w, ch = cut ? Z.h+g : Z.h, gg = cut ? 0 : g;
   const cols = Math.max(1, Math.floor((W+gg)/(cw+gg))), rows = Math.max(1, Math.floor((H+gg)/(ch+gg))), per = cols*rows;
+  qrcEnsureShowTokens(list);
   const q = qrcUniformQ(list, isEn);
   // Rendu dans un cadre isolé : le zoom CSS de l'app (body) fausse html2canvas (mots espacés) — le cadre n'en hérite pas
   const fr = document.createElement('iframe');
@@ -17558,7 +17592,18 @@ async function downloadQrCardsPdf(){
 }
 // v6.32 — même grosseur de QR sur toutes les cartes : la plus petite dont une carte a besoin
 function qrcUniformQ(list, isEn){ let q = Infinity; list.forEach(s=>{ const v = qrcCardHtml(s, isEn, {measure:true}); if(v < q) q = v; }); return isFinite(q) ? q : null; }
+function qrcEnsureShowTokens(list){ // v6.39 — carte de vente : chaque animal reçoit son lien de fiche partagée avant l'impression
+  if(qrcPrefs.qrTarget!=='show') return;
+  let changed = false; list.forEach(s=>{ ensureSnakeMeta(s); if(ensureShowToken(s)) changed = true; });
+  if(changed) storage.save(savedSnakes);
+}
+function qrcBlackWhite(){ // v6.39 — réglage noir et blanc en un toucher (économise l'encre)
+  Object.assign(qrcPrefs, { cardBg:'white', nameColor:'black', border:'thin', borderColor:'black', sexBand:'off', photo:'off', qrBg:'white', font:'simple' });
+  saveQrcPrefs(); renderQrCardsModal();
+  showToast(currentLang==='en' ? 'Black and white: no photo, no color band. Your logo prints in gray if it has colors.' : 'Noir et blanc : sans photo ni bande de couleur. Ton logo sort en gris s\'il est en couleur.', 'success');
+}
 function printQrCards(list){
+  qrcEnsureShowTokens(list);
   const isEn = currentLang==='en';
   if(!list.length) return;
   const win = window.open('', '_blank');
@@ -17588,6 +17633,7 @@ function qrcLayoutHtml(isEn){
       sel('size', isEn?'Card size':'Grosseur de carte', [['s', (isEn?'Small':'Petite')+' 2×2 in'], ['m', (isEn?'Medium':'Moyenne')+' 3.5×2 in'], ['l', (isEn?'Large':'Grande')+' 3.8×3 in']])+
       sel('qrSize', isEn?'QR size':'Grosseur du QR', S3)+
       sel('qrPos', isEn?'QR position':'Position du QR', [['left', isEn?'Left':'À gauche'], ['right', isEn?'Right':'À droite'], ['top', isEn?'Top':'En haut'], ['bottom', isEn?'Bottom':'En bas']])+
+      sel('qrTarget', isEn?'The QR opens':'Le QR mène à', [['tub', isEn?'My tub label (private)':'Mon étiquette de bac (privée)'], ['show', isEn?'The shared page (sale card)':'La fiche partagée (carte de vente)'], ['none', isEn?'No QR':'Aucun QR']])+
       sel('qrBg', isEn?'QR background':'Fond du QR', [['white', isEn?'White':'Blanc'], ['clear', isEn?'Transparent':'Transparent']])+
       sel('photo', isEn?'Photo':'Photo', [['off', isEn?'No photo':'Sans photo'], ['left', isEn?'Left':'À gauche'], ['right', isEn?'Right':'À droite'], ['top', isEn?'Top':'En haut'], ['bg', isEn?'Background':'En fond']])+
       sel('photoSize', isEn?'Photo size':'Grosseur de la photo', S3)+
@@ -17608,6 +17654,8 @@ function qrcLayoutHtml(isEn){
       (P.nameColor==='custom' ? '<label style="display:flex;align-items:center;gap:8px;font-size:14px;">'+(isEn?'Name color':'Couleur du nom')+' <input type="color" value="'+escapeHtml(qrcSafeColor(P.nameColorCustom,'#b8903a'))+'" onchange="setQrcColor(\'nameColorCustom\', this.value)" style="width:48px;height:36px;"/></label>' : '')+
     '</div>' : '')+
     (P.sexBand!=='off' ? '<p style="font-size:12.5px;color:var(--ink-dim);margin:0 0 6px;">'+(isEn?'Blue = male, pink = female, gray = unsexed.':'Bleu = mâle, rose = femelle, gris = non sexé.')+'</p>' : '')+
+    (P.qrTarget==='show' ? '<p style="font-size:13px;color:var(--ink-dim);margin:4px 0 8px;line-height:1.5;">🔗 '+(isEn?'Sale card: the QR opens the animal\'s public page. Anyone who scans it sees what you chose in the animal\'s record › « Share this animal\'s page » (genetics, parents, meals, weights, sheds…). Never the buyer or the price paid.':'Carte de vente : le QR ouvre la page publique de l\'animal. Quiconque le scanne voit ce que tu as choisi sur la fiche › « Partager la fiche de cet animal » (génétique, parents, repas, poids, mues…). Jamais l\'acheteur ni le prix payé.')+'</p>' : '')+
+    '<button type="button" class="sc-btn" style="width:100%;font-size:15px;padding:10px;margin:4px 0 8px;" onclick="qrcBlackWhite()">⚫ '+(isEn?'Black and white (saves ink)':'Noir et blanc (économise l\'encre)')+'</button>'+
     '<div style="font-size:13px;color:var(--ink-dim);margin:4px 0;">'+(isEn?'On the card:':'Sur la carte :')+'</div>'+
     '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;">'+
       QRC_FIELDS.map(f=>'<label style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:15px;"><input type="checkbox" style="width:22px;height:22px;" '+(P.f[f.key]?'checked':'')+' onchange="setQrcField(\''+f.key+'\', this.checked)"/><span>'+(isEn?f.en:f.fr)+'</span></label>').join('')+
@@ -21680,6 +21728,7 @@ function applyBackupData(data){
     if(document.getElementById('block-racks')) renderLayoutPrefs();
     if(document.getElementById('block-tour-racks')) renderTourLayoutPrefs();
     if(document.getElementById('clutch-list')){ renderClutchForm(); renderClutches(); }
+    if(document.getElementById('lockmode-pairing-male')){ try{ renderLockModePairingSelects(); renderLockModeGrid(); }catch(e){} } // v6.41
     if(document.getElementById('feeder-stock-list')) renderFeederStockList();
     if(document.getElementById('feeder-stock-live-list')) renderFeederStockLiveList();
 
@@ -32006,6 +32055,122 @@ function addPairing(){
   document.getElementById('pairing-cooling-date').value = '';
 }
 
+// v6.39 — Import des accouplements (gratuit, comme tous les imports) : un fichier CSV / Excel avec une
+// colonne mâle et une colonne femelle (nom ou ID de l'animal déjà dans LOCUS), date facultative.
+// Pensé pour un export MorphMarket ou une simple feuille ; rien n'est créé avant l'aperçu.
+var pairImp = null;
+function openPairingImport(){
+  if(!requireAuthOrPrompt()) return;
+  const isEn = currentLang==='en';
+  showQuickModal('📥 '+(isEn?'Import pairings':'Importer des accouplements'),
+    '<button type="button" class="save-btn" style="width:100%;font-size:16px;padding:12px;" onclick="pairImpPickFile()">📄 '+(isEn?'Choose a file (CSV / Excel)':'Choisir un fichier (CSV / Excel)')+'</button>'+
+    '<p style="font-size:15px;margin:16px 0 6px;"><b>'+(isEn?'Or paste your list':'Ou colle ta liste')+'</b></p>'+
+    '<p style="font-size:13px;color:var(--ink-dim);margin:0 0 8px;">'+(isEn?'One pairing per line: male, female, and a date if you have it. Copied from MorphMarket, Word, your notes… Use the same names or IDs as your animals in LOCUS.':'Un accouplement par ligne : mâle, femelle, et une date si tu l\'as. Copié de MorphMarket, Word, tes notes… Mêmes noms ou ID que tes animaux dans LOCUS.')+'</p>'+
+    '<p style="font-size:13px;color:var(--ink-dim);margin:0 0 8px;font-family:monospace;">Ziggy x Pebble 2026-11-02<br>Mango × Kara Nov 15, 2026</p>'+
+    '<textarea id="pairimp-text" rows="8" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;"></textarea>'+
+    '<button type="button" class="save-btn" style="width:100%;font-size:16px;padding:12px;margin-top:8px;" onclick="pairImpFromText()">🔎 '+(isEn?'Read my list':'Lire ma liste')+'</button>');
+}
+function pairImpPickFile(){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.csv,.tsv,.txt,.xlsx,.xls,.ods,.json';
+  inp.onchange = ()=>{ const f = inp.files && inp.files[0]; if(f){ closeQuickModal(); readImportFileAsRows(f, (sheets)=>pairImpAnalyze(sheets||[])); } };
+  inp.click();
+}
+// v6.40 — liste collée (MorphMarket n'a pas d'export des accouplements) : une ligne = un couple.
+const PAIRIMP_MONTHS = {jan:1,janv:1,janvier:1,january:1,feb:2,fev:2,fevr:2,fevrier:2,february:2,mar:3,mars:3,march:3,apr:4,avr:4,avril:4,april:4,may:5,mai:5,jun:6,juin:6,june:6,jul:7,juil:7,juillet:7,july:7,aug:8,aout:8,august:8,sep:9,sept:9,septembre:9,september:9,oct:10,octobre:10,october:10,nov:11,novembre:11,november:11,dec:12,decembre:12,december:12};
+function pairImpParseLine(line){
+  let rest = ' '+pairImpNorm(line)+' ', date = '';
+  const pad = n=>String(n).padStart(2,'0');
+  let m = rest.match(/\s(\d{4}[-\/.]\d{1,2}[-\/.]\d{1,2}|\d{1,2}[-\/.]\d{1,2}[-\/.](?:\d{4}|\d{2}))\s/);
+  if(m){ date = m[1]; rest = rest.replace(m[1],' '); const d0 = normalizeImportDate(date, null); if(d0 && d0.ambiguous){ const d1 = normalizeImportDate(date, currentLang==='en'?'mdy':'dmy'); if(d1 && d1.value) date = d1.value; } }
+  else {
+    m = rest.match(/\s([a-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th|er)?,?\s+(\d{4})\s/) || null;
+    if(m && PAIRIMP_MONTHS[m[1]]){ date = m[3]+'-'+pad(PAIRIMP_MONTHS[m[1]])+'-'+pad(m[2]); rest = rest.replace(m[0],' '); }
+    else {
+      m = rest.match(/\s(\d{1,2})(?:er)?\s+([a-z]{3,9})\.?,?\s+(\d{4})\s/);
+      if(m && PAIRIMP_MONTHS[m[2]]){ date = m[3]+'-'+pad(PAIRIMP_MONTHS[m[2]])+'-'+pad(m[1]); rest = rest.replace(m[0],' '); }
+    }
+  }
+  rest = rest.replace(/\b(paired|pairing|pairings|introduced|lock|locks|accouple|accouplement|le|on)\b\s*:?/g,' ').trim();
+  const parts = rest.split(/\s+(?:x|and|et|&|\+|vs\.?|with|avec|-|–|—|\/)\s+|\s*[×\t,;|]\s*/).map(p=>p.trim()).filter(Boolean);
+  let a = parts[0]||'', b = parts[1]||'';
+  let sa = pairImpFindSnake(a), sb = pairImpFindSnake(b);
+  if(!sa || !sb){ // repli : cherche les noms / ID connus dans la ligne
+    const live = savedSnakes.filter(x=>x && x.status!=='deceased');
+    const hits = [];
+    live.forEach(x=>[x.animalId, x.name].forEach(k=>{ const nk = pairImpNorm(k); if(nk && nk.length>=2){ const i = (' '+rest+' ').search(new RegExp('[^a-z0-9]'+nk.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'[^a-z0-9]')); if(i>=0 && !hits.some(h=>h.s===x)) hits.push({ s:x, i, k:nk }); } }));
+    hits.sort((p,q)=>p.i-q.i);
+    if(hits.length>=2){ sa = hits[0].s; sb = hits[1].s; a = hits[0].k; b = hits[1].k; }
+  }
+  if(sa && sb && sa.sex==='female' && sb.sex==='male'){ const t0=sa; sa=sb; sb=t0; const k0=a; a=b; b=k0; }
+  return [sa ? (sa.animalId||sa.name) : a, sb ? (sb.animalId||sb.name) : b, date];
+}
+function pairImpFromText(){
+  const isEn = currentLang==='en';
+  const el = document.getElementById('pairimp-text');
+  const lines = (el && el.value || '').split(/\r?\n/).map(x=>x.trim()).filter(x=>x && /[a-z0-9]/i.test(x));
+  if(!lines.length){ alert(isEn?'Paste at least one line (male, female, date).':'Colle au moins une ligne (mâle, femelle, date).'); return; }
+  const rows = [['male','female','date']].concat(lines.slice(0,500).map(pairImpParseLine));
+  closeQuickModal();
+  pairImpAnalyze([{ rows }]);
+}
+function pairImpNorm(v){ return importCellStr(v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' '); }
+function pairImpFindSnake(v){
+  const k = pairImpNorm(v); if(!k) return null;
+  const live = savedSnakes.filter(x=>x && x.status!=='deceased');
+  return live.find(x=>pairImpNorm(x.animalId)===k) || live.find(x=>pairImpNorm(x.name)===k) || null;
+}
+function pairImpAnalyze(sheets){
+  const isEn = currentLang==='en';
+  const MALE = /^(male|male id|male name|sire|father|dad|male animal|male title|male \(sire\)|male_id|male_name)$|^(mâle|male|pere|père)\b/;
+  const FEM = /^(female|female id|female name|dam|mother|mom|female animal|female title|female \(dam\)|female_id|female_name)$|^(femelle|mere|mère)\b/;
+  const DATE = /date|paired|pairing|accouplement|introduced|start/;
+  let found = null;
+  for(const sh of sheets){
+    const rows = sh.rows || [];
+    for(let h=0; h<Math.min(rows.length, 15) && !found; h++){
+      const hdr = (rows[h]||[]).map(c=>pairImpNorm(c));
+      const mi = hdr.findIndex(c=>MALE.test(c)), fi = hdr.findIndex(c=>FEM.test(c));
+      if(mi>=0 && fi>=0 && mi!==fi){ found = { rows:rows.slice(h+1), mi, fi, di: (function(){ const d1 = hdr.findIndex((c,i)=>i!==mi && i!==fi && /date/.test(c)); return d1>=0 ? d1 : hdr.findIndex((c,i)=>i!==mi && i!==fi && DATE.test(c) && !/\bid\b|#|number|numero/.test(c)); })(), ni: hdr.findIndex(c=>/note|comment|remarque/.test(c)) }; }
+    }
+    if(found) break;
+  }
+  if(!found){ alert(isEn?'No « Male » and « Female » columns found. The file needs one column for the male and one for the female (name or ID of the animal in LOCUS), and optionally a date.':'Aucune colonne « Mâle » et « Femelle » trouvée. Le fichier doit avoir une colonne pour le mâle et une pour la femelle (nom ou ID de l\'animal dans LOCUS), et une date si tu veux.'); return; }
+  const order = found.di>=0 ? importDateOrder(found.rows, found.di) : null;
+  const today = new Date().toISOString().slice(0,10);
+  const items = found.rows.filter(r=>r && (importCellStr(r[found.mi]) || importCellStr(r[found.fi]))).map(r=>{
+    const mv = importCellStr(r[found.mi]), fv = importCellStr(r[found.fi]);
+    const m = pairImpFindSnake(mv), f = pairImpFindSnake(fv);
+    let date = null;
+    if(found.di>=0){ const d = normalizeImportDate(r[found.di], order); if(d && d.value && /^\d{4}-\d{2}-\d{2}$/.test(d.value)) date = d.value; }
+    const dup = !!(m && f && pairings.some(p=>p.maleId===m.id && p.femaleId===f.id && (!date || p.pairedDate===date)));
+    return { mv, fv, m, f, date, noDate:!date, dup, note: found.ni>=0 ? importCellStr(r[found.ni]).slice(0,300) : '' };
+  });
+  pairImp = { items, today };
+  const ok = items.filter(x=>x.m && x.f && !x.dup);
+  const li = x=>'<li style="margin:4px 0;">'+escapeHtml((x.m&&x.m.name)||x.mv||'?')+' × '+escapeHtml((x.f&&x.f.name)||x.fv||'?')+(x.date?' — '+escapeHtml(x.date):'')+'</li>';
+  const notFound = items.filter(x=>!x.m || !x.f), dups = items.filter(x=>x.dup);
+  showQuickModal('📥 '+(isEn?'Import pairings':'Importer des accouplements'),
+    '<p style="font-size:15px;margin:0 0 8px;">✅ <b>'+ok.length+'</b> '+(isEn?'pairing(s) ready to add.':'accouplement(s) prêt(s) à ajouter.')+'</p>'+
+    (ok.length ? '<ul style="font-size:14px;max-height:30vh;overflow:auto;margin:0 0 10px;padding-left:20px;">'+ok.map(li).join('')+'</ul>' : '')+
+    (ok.some(x=>x.noDate) ? '<p style="font-size:13px;color:var(--ink-dim);margin:0 0 8px;">'+(isEn?'No date in the file for some of them: today\'s date will be used, you can change it after.':'Pas de date dans le fichier pour certains : la date du jour sera utilisée, tu pourras la changer ensuite.')+'</p>' : '')+
+    (notFound.length ? '<p style="font-size:14px;color:var(--gold);margin:8px 0 4px;">⚠ '+notFound.length+' '+(isEn?'skipped — animal not found in LOCUS (import your animals first, same name or ID):':'ignoré(s) — animal introuvable dans LOCUS (importe d\'abord tes animaux, même nom ou ID) :')+'</p><ul style="font-size:13px;max-height:20vh;overflow:auto;margin:0 0 8px;padding-left:20px;">'+notFound.slice(0,30).map(li).join('')+'</ul>' : '')+
+    (dups.length ? '<p style="font-size:13px;color:var(--ink-dim);margin:4px 0;">'+dups.length+' '+(isEn?'already in LOCUS, skipped.':'déjà dans LOCUS, ignoré(s).')+'</p>' : '')+
+    (ok.length ? '<button type="button" class="save-btn" style="width:100%;font-size:17px;padding:13px;margin-top:8px;" onclick="pairImpCommit()">'+(isEn?'Add ':'Ajouter ')+ok.length+(isEn?' pairing(s)':' accouplement(s)')+'</button>' : ''));
+}
+function pairImpCommit(){
+  const isEn = currentLang==='en';
+  if(!pairImp) return;
+  let n = 0;
+  pairImp.items.filter(x=>x.m && x.f && !x.dup).forEach((x,i)=>{
+    pairings.push({ id:'pr_'+Date.now()+'_'+i, maleId:x.m.id, femaleId:x.f.id, pairedDate:x.date || pairImp.today, coolingDate:null, ovulationConfirmed:false, ovulationDate:null, follicleSizes:[], lockDates:[], preLayShedDate:null, projectId:null, observations: x.note ? [{ id:'po_'+Date.now().toString(36)+i, date:x.date || pairImp.today, text:x.note }] : [] });
+    n++;
+  });
+  pairImp = null;
+  saveElevage();
+  try{ renderTimeline(); renderProjects(); }catch(e){}
+  closeQuickModal();
+  showToast('📥 '+n+(isEn?' pairing(s) added.':' accouplement(s) ajouté(s).'), 'success');
+}
 // Projets multi-générations — voir la note au chargement de `projects` pour le stockage/la synchro.
 function addProject(){
   const isEn = currentLang==='en';
