@@ -2445,7 +2445,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.37';
+const APP_VERSION = '2026.09.01.6.38';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5835,6 +5835,15 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.38', date:'2026-12-10',
+    title:{ fr:'🏢 Nom de compagnie où tu veux + aperçu sans blocage', en:'🏢 Company name where you want + preview without freezing' },
+    changes:{
+      fr:[ '🏢 Le nom de ta compagnie peut aller en haut de la carte, au-dessus du texte, au-dessus du QR ou au-dessus de ton logo (logo sur un côté).',
+           '🖨️ « Aperçu à imprimer » ouvre la feuille sans lancer l\'impression : tu vérifies, puis tu touches Imprimer. L\'app ne gèle plus sur PC pendant l\'aperçu.' ],
+      en:[ '🏢 Your company name can go at the top of the card, above the text, above the QR or above your logo (logo on a side).',
+           '🖨️ « Print preview » opens the sheet without starting to print: check it, then tap Print. The app no longer freezes on a computer during the preview.' ]
+    }
+  },
   { version:'6.37', date:'2026-12-10',
     title:{ fr:'📐 Cartes QR : la carte s\'adapte toute seule', en:'📐 QR cards: the card adapts by itself' },
     changes:{
@@ -17170,7 +17179,7 @@ function renderQrCardsModal(){
       }).join('') : '<p style="font-size:15px;color:var(--ink-dim);">'+(isEn?'No animal here.':'Aucun animal ici.')+'</p>')+
     '</div>'+
     '<details id="qrc-layout" style="margin-bottom:10px;"'+(window.__qrcOpen?' open':'')+' ontoggle="window.__qrcOpen=this.open"><summary style="font-size:16px;cursor:pointer;padding:8px 0;">🎨 '+(isEn?'Card layout and content':'Mise en page et contenu de la carte')+'</summary>'+qrcLayoutHtml(isEn)+'</details>'+
-    '<button type="button" class="save-btn" style="width:100%;font-size:18px;padding:14px;"'+(nSel?'':' disabled')+' onclick="printQrCardsSelection()">🖨️ '+(isEn?'Print now':'Imprimer maintenant')+' ('+nSel+')</button>'+
+    '<button type="button" class="save-btn" style="width:100%;font-size:18px;padding:14px;"'+(nSel?'':' disabled')+' onclick="printQrCardsSelection()">🖨️ '+(isEn?'Print preview':'Aperçu à imprimer')+' ('+nSel+')</button>'+
     '<button type="button" id="qrc-pdf-btn" class="sc-btn" style="width:100%;font-size:17px;padding:13px;margin-top:8px;"'+(nSel?'':' disabled')+' onclick="downloadQrCardsPdf()">📄 '+(isEn?'Download PDF':'Télécharger en PDF')+'</button>'+
     '<p style="font-size:12.5px;color:var(--ink-dim);margin:6px 0 0;line-height:1.5;">☁️ '+(isEn?'Your card settings, layouts and logo follow you on all your devices when you are logged in.':'Tes réglages de cartes, tes mises en page et ton logo te suivent sur tous tes appareils quand tu es connecté.')+'</p>'+
     '<p style="font-size:13px;color:var(--ink-dim);margin:8px 0 0;line-height:1.5;">'+(isEn?'On iPhone: in the print screen, tap Share (or pinch the preview) to save the PDF.':'Sur iPhone : dans l\'écran d\'impression, touche Partager (ou écarte l\'aperçu avec deux doigts) pour enregistrer le PDF.')+'</p>';
@@ -17300,7 +17309,7 @@ async function qrcRemoveLogoRemote(){
   qrcTouch();
 }
 function loadQrcPrefs(){
-  const d = { size:'m', photo:'left', photoSize:'m', qrPos:'right', qrBg:'white', qrSize:'m', logoPos:'off', website:'', textH:'auto', textV:'middle', border:'thin', borderColor:'gray', corners:'round', gap:'m', cutLines:'off', cardBg:'white', cardBgCustom:'#f3ead8', nameColor:'auto', nameColorCustom:'#b8903a', font:'simple', sexBand:'off', freeText:'', company:'', companyAlign:'center', f:{ name:true, id:true, sex:true, genetics:true, species:false, birthDate:true, parents:false, weight:false, slot:false, website:true, locus:true, freeText:true, company:true } };
+  const d = { size:'m', photo:'left', photoSize:'m', qrPos:'right', qrBg:'white', qrSize:'m', logoPos:'off', website:'', textH:'auto', textV:'middle', border:'thin', borderColor:'gray', corners:'round', gap:'m', cutLines:'off', cardBg:'white', cardBgCustom:'#f3ead8', nameColor:'auto', nameColorCustom:'#b8903a', font:'simple', sexBand:'off', freeText:'', company:'', companyAlign:'center', companyPos:'card', f:{ name:true, id:true, sex:true, genetics:true, species:false, birthDate:true, parents:false, weight:false, slot:false, website:true, locus:true, freeText:true, company:true } };
   try{ const r = JSON.parse(localStorage.getItem(QRC_KEY)||'null'); if(r){ Object.assign(d, r); d.f = Object.assign({}, d.f, r.f||{}); } }catch(e){}
   return d;
 }
@@ -17358,13 +17367,20 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   const CC = qrcCardColors();
   const txtColor = bg ? '#fff' : CC.text, subColor = bg ? '#f1e9d8' : CC.sub, nameCol = bg ? (P.nameColor==='auto' ? '#fff' : CC.name) : CC.name;
   const lines = qrcLines(s, isEn);
-  const compTxt = (P.f.company && qrcCompany()) ? qrcCompany() : ''; // v6.34
+  const compAll = (P.f.company && qrcCompany()) ? qrcCompany() : ''; // v6.34
+  // v6.38 — emplacement du nom de compagnie : haut de la carte, au-dessus du texte, du QR ou du logo de côté
+  const logoSideEarly = (P.logoPos==='left' || P.logoPos==='right') && hasAccess('qrcBreederLogo') && !!safeImageSrc(qrcLogo());
+  let cPos = P.companyPos || 'card'; if(cPos==='logo' && !logoSideEarly) cPos = 'card';
+  const compTxt = cPos==='card' ? compAll : '';
   const compSize = Math.round(Z.line*1.15*10)/10, compIn = compTxt ? compSize*1.35/72 + 0.05 : 0;
+  const compLineIn = compSize*1.35/72 + 0.03;
+  const compDiv = (al, extra)=>'<div style="flex-shrink:0;font-weight:bold;font-size:'+compSize+'pt;line-height:1.3;letter-spacing:0.3px;color:'+(bg?'#fff':CC.name)+';text-align:'+al+';'+(extra||'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;')+'">'+escapeHtml(compAll)+'</div>';
   // v6.31 — position du texte (horizontal / vertical) au choix
   const tH = (P.textH && P.textH!=='auto') ? P.textH : ((P.qrPos==='top'||P.qrPos==='bottom') ? 'center' : 'left');
   const tV = ({top:'flex-start', bottom:'flex-end'})[P.textV] || 'safe center';
   let T = '<div style="position:relative;flex:1;align-self:stretch;min-width:0;display:flex;flex-direction:column;justify-content:'+tV+';text-align:'+tH+';align-items:'+({left:'flex-start',center:'center',right:'flex-end'})[tH]+';color:'+txtColor+';overflow:hidden;">'+
     ((P.logoPos==='name' && hasAccess('qrcBreederLogo') && safeImageSrc(qrcLogo())) ? '<img src="'+escapeHtml(safeImageSrc(qrcLogo()))+'" alt="" style="max-height:'+(Z.name*1.6).toFixed(1)+'pt;max-width:60%;object-fit:contain;flex-shrink:0;margin-bottom:2pt;"/>' : '')+
+    ((cPos==='text' && compAll) ? compDiv('inherit') : '')+
     (P.f.name ? '<div style="color:'+nameCol+';font-weight:bold;font-size:__NAMESZ__pt;line-height:1.1;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(snakeName(s))+'</div>' : '')+
     lines.map(l=>'<div style="font-size:__LINESZ__pt;line-height:1.25;flex-shrink:0;color:'+subColor+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(l)+'</div>').join('')+'</div>';
   let vert = (P.qrPos==='top'||P.qrPos==='bottom');
@@ -17390,7 +17406,8 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   }
   // Hauteur du texte (en po) : le QR rapetisse pour que toutes les lignes restent lisibles
   const nameLogoIn = (P.logoPos==='name' && hasAccess('qrcBreederLogo') && safeImageSrc(qrcLogo())) ? Z.name*1.6/72 + 0.03 : 0;
-  let textIn = nameLogoIn + (P.f.name ? Z.name*1.15/72 : 0) + lines.length*Z.line*1.3/72;
+  const qrCompIn = (cPos==='qr' && compAll) ? compLineIn : 0;
+  let textIn = nameLogoIn + ((cPos==='text' && compAll) ? compLineIn : 0) + (P.f.name ? Z.name*1.15/72 : 0) + lines.length*Z.line*1.3/72 + (vert ? qrCompIn : 0);
   // v6.37 — la carte s'adapte quand tout ne rentre pas (demande d'Alex), dans cet ordre :
   // 1) QR en dessous/au-dessus → à côté du texte ; 2) photo du haut plus petite ; 3) texte plus petit (jusqu'à 70 %).
   const minQ = 0.6;
@@ -17412,17 +17429,18 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   const estQ = ()=> Math.max(minQ, Math.min(Z.qr[P.qrSize]||Z.qr.m, availH - mPadIn, availW*0.55, availW - gap - needTW));
   const textW = ()=> vert ? availW : availW - estQ() - gap;
   if(textW() < needTW && side){ const nf = Math.max(0.2, frac - (needTW - textW())/Z.w); availW += Z.w*(frac-nf); frac = nf; }
-  if(textW() < needTW && logoSide){ const nl = Math.max(Z.w*0.12, lwIn - (needTW - textW())); availW += lwIn - nl; lwIn = Math.round(nl*100)/100; }
+  if(textW() < needTW && logoSide){ const nl = Math.max(Z.w*((cPos==='logo' && compAll) ? 0.2 : 0.12), lwIn - (needTW - textW())); availW += lwIn - nl; lwIn = Math.round(nl*100)/100; }
   if(textW() < needTW && !vert && availH - mPadIn - textIn - gap >= minQ) vert = true;
   const textFits = availH + 0.02 >= needH() && textW() + 0.08 >= needTW;
   if(opt.check) return textFits;
   T = T.replace(/__LINESZ__/g, String(Math.round(Z.line*fontScale*10)/10));
   let qIn = Z.qr[P.qrSize]||Z.qr.m;
-  qIn = vert ? Math.min(qIn, availH - mPadIn - textIn - gap, availW) : Math.min(qIn, availH - mPadIn, availW*0.55, Math.max(minQ, availW - gap - needTW)); // v6.37 — le QR laisse la largeur au texte
+  qIn = vert ? Math.min(qIn, availH - mPadIn - textIn - gap, availW) : Math.min(qIn, availH - mPadIn - qrCompIn, availW*0.55, Math.max(minQ, availW - gap - needTW)); // v6.37 — le QR laisse la largeur au texte
   qIn = Math.max(0.45, Math.round(qIn*100)/100);
   if(opt.measure) return qIn;
   if(opt.qIn) qIn = Math.min(qIn, opt.qIn);
-  const Q = qrcQrBox(s, qIn, P.qrBg==='clear');
+  let Q = qrcQrBox(s, qIn, P.qrBg==='clear');
+  if(qrCompIn) Q = '<div style="display:flex;flex-direction:column;align-items:center;gap:0.02in;flex-shrink:0;align-self:center;max-width:'+Math.max(qIn, 1.6).toFixed(2)+'in;">'+compDiv('center')+Q+'</div>';
   // v6.36 — un nom long rapetisse (jusqu'à 65 %) au lieu d'être coupé par « … »
   const txtW = Math.max(0.5, (vert ? availW : availW - qIn - gap) - 0.04);
   const nmLen = Math.max(1, snakeName(s).length);
@@ -17430,7 +17448,7 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   T = T.replace('__NAMESZ__', String(nameSz));
   const zoneWm = (P.logoPos==='bg' && logoSrc0 && !bg) ? '<img src="'+escapeHtml(logoSrc0)+'" alt="" style="position:absolute;left:5%;top:5%;width:90%;height:90%;object-fit:contain;opacity:0.13;"/>' : '';
   const M0 = '<div style="position:relative;flex:1;min-width:0;min-height:0;box-sizing:border-box;'+mPad+'display:flex;flex-direction:'+(vert?'column':'row')+';align-items:'+(vert?'stretch':'center')+';gap:0.08in;">'+zoneWm+((P.qrPos==='left'||P.qrPos==='top') ? Q+T : T+Q)+'</div>';
-  const Limg = logoSide ? '<img src="'+escapeHtml(logoSrc0)+'" alt="" style="width:'+lwIn+'in;height:100%;object-fit:contain;flex-shrink:0;"/>' : '';
+  const Limg = logoSide ? ((cPos==='logo' && compAll) ? '<div style="width:'+lwIn+'in;height:100%;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.03in;">'+compDiv('center','white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:auto;font-size:'+Z.line+'pt;')+'<img src="'+escapeHtml(logoSrc0)+'" alt="" style="width:100%;flex:1;min-height:0;object-fit:contain;"/></div>' : '<img src="'+escapeHtml(logoSrc0)+'" alt="" style="width:'+lwIn+'in;height:100%;object-fit:contain;flex-shrink:0;"/>') : '';
   const M = logoSide ? '<div style="flex:1;min-width:0;min-height:0;display:flex;flex-direction:row;gap:0.08in;align-items:stretch;">'+(logoSide==='left' ? Limg+M0 : M0+Limg)+'</div>' : M0;
   let inner, outerDir = 'row';
   if(src && (P.photo==='left' || P.photo==='right')){
@@ -17548,8 +17566,13 @@ function printQrCards(list){
   win.document.write('<html><head><meta charset="utf-8"><title>'+(isEn?'LOCUS — QR cards':'LOCUS — Cartes QR')+'</title><style>'+
     '@page{size:letter;margin:0.3in;}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;}'+
     '.grid{display:flex;flex-wrap:wrap;gap:'+(qrcPrefs.cutLines==='on'?'0':(QRC_GAPS[qrcPrefs.gap]||QRC_GAPS.m)+'in')+';align-content:flex-start;}.qrc{break-inside:avoid;page-break-inside:avoid;}'+
-    '@media screen{body{margin:0.3in;}}</style></head><body><div class="grid">'+(function(){ const q = qrcUniformQ(list, isEn); return list.map(s=>qrcPrintCell(qrcCardHtml(s, isEn, {qIn:q}))).join(''); })()+'</div>'+
-    '<script>window.addEventListener("load",function(){setTimeout(function(){window.print();},300);});<\/script></body></html>');
+    '@media screen{body{margin:0.3in;}}@media print{.noprint{display:none !important;}}</style></head><body>'+
+    '<div class="noprint" style="position:sticky;top:0;z-index:9;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;padding:10px 0 14px;font-family:Arial,sans-serif;">'+
+      '<button onclick="window.print()" style="font-size:18px;padding:12px 22px;border-radius:10px;border:0;background:#3f7d4e;color:#fff;cursor:pointer;">🖨️ '+(isEn?'Print':'Imprimer')+'</button>'+
+      '<button onclick="window.close()" style="font-size:16px;padding:12px 18px;border-radius:10px;border:1px solid #999;background:#fff;cursor:pointer;">'+(isEn?'Close':'Fermer')+'</button>'+
+      '<span style="font-size:14px;color:#555;">'+(isEn?'Check the sheet, then print. You can keep editing in LOCUS meanwhile.':'Vérifie la feuille, puis imprime. Tu peux continuer à modifier dans LOCUS en attendant.')+'</span></div>'+
+    '<div class="grid">'+(function(){ const q = qrcUniformQ(list, isEn); return list.map(s=>qrcPrintCell(qrcCardHtml(s, isEn, {qIn:q}))).join(''); })()+'</div>'+
+    '</body></html>'); // v6.38 — plus d'impression automatique : elle gelait l'app sur PC pendant l'aperçu
   win.document.close();
 }
 function setQrcPref(k, v){ qrcPrefs[k] = v; saveQrcPrefs(); renderQrCardsModal(); }
@@ -17593,7 +17616,7 @@ function qrcLayoutHtml(isEn){
       '<input type="url" value="'+escapeHtml(P.website||qrcWebsite())+'" placeholder="monsite.com" onchange="setQrcWebsite(this.value);renderQrCardsModal();" style="font-size:16px;padding:10px;box-sizing:border-box;width:100%;"/></label>'+
     '<label style="display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--ink-dim);margin:8px 0;">🏢 '+(isEn?'Company name at the top (shown if « Company name » is checked)':'Nom de la compagnie en haut (affiché si « Nom de la compagnie » est coché)')+
       '<input type="text" maxlength="50" value="'+escapeHtml(P.company||qrcCompany())+'" placeholder="'+(isEn?'Ex.: Northern Scales':'Ex. : Écailles du Nord')+'" onchange="setQrcCompany(this.value)" style="font-size:16px;padding:10px;box-sizing:border-box;width:100%;"/></label>'+
-    '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">'+sel('companyAlign', isEn?'Company name: position':'Nom de la compagnie : position', [['left', isEn?'Left':'À gauche'], ['center', isEn?'Centered':'Centré'], ['right', isEn?'Right':'À droite']])+'</div>'+
+    '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">'+sel('companyPos', isEn?'Company name: where':'Nom de la compagnie : où', [['card', isEn?'Top of the card':'En haut de la carte'], ['text', isEn?'Above the text':'Au-dessus du texte'], ['qr', isEn?'Above the QR':'Au-dessus du QR'], ['logo', isEn?'Above the logo (logo on a side)':'Au-dessus du logo (logo sur un côté)']])+sel('companyAlign', isEn?'Company name: position':'Nom de la compagnie : position', [['left', isEn?'Left':'À gauche'], ['center', isEn?'Centered':'Centré'], ['right', isEn?'Right':'À droite']])+'</div>'+
     '<label style="display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--ink-dim);margin:8px 0;">✏️ '+(isEn?'Free text line on every card (shown if « Free text line » is checked). To change it for one animal, tap ✏️ next to its name.':'Ligne de texte libre sur toutes les cartes (si « Ligne de texte libre » est coché). Pour un seul animal, touche ✏️ à côté de son nom.')+
       '<input type="text" maxlength="60" value="'+escapeHtml(P.freeText||'')+'" placeholder="'+(isEn?'Ex.: Do not feed':'Ex. : Ne pas nourrir')+'" onchange="setQrcFreeText(this.value)" style="font-size:16px;padding:10px;box-sizing:border-box;width:100%;"/></label>'+
     (function(){
