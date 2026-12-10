@@ -2446,7 +2446,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.46';
+const APP_VERSION = '2026.09.01.6.47';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5836,6 +5836,15 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.47', date:'2026-12-10',
+    title:{ fr:'🎯 Cartes QR : cadrer la photo', en:'🎯 QR cards: frame the photo' },
+    changes:{
+      fr:[ '🎯 Touche la photo d\'un animal dans « Cartes QR à imprimer » › « Cadrer la photo » : touche ton serpent pour centrer le cadre sur lui, et zoome (×1,5, ×2, ×3) pour qu\'il remplisse l\'espace. L\'aperçu de la carte se met à jour tout de suite. Le cadrage te suit sur tes appareils.',
+           'Gratuit.' ],
+      en:[ '🎯 Tap an animal\'s photo in « QR cards to print » › « Frame the photo »: tap your snake to center the frame on it, and zoom (×1.5, ×2, ×3) so it fills the space. The card preview updates right away. The framing follows you across your devices.',
+           'Free.' ]
+    }
+  },
   { version:'6.46', date:'2026-12-10',
     title:{ fr:'🏷️ Marque LOCUS : où tu veux', en:'🏷️ LOCUS mark: where you want' },
     changes:{
@@ -17350,7 +17359,7 @@ function setQrcColor(k, v){ qrcPrefs[k] = qrcSafeColor(v, qrcPrefs[k]); saveQrcP
 var QRC_LOGO_URL_KEY = 'locus_qrcard_logo_url_v1';
 function qrcSyncPayload(){
   let url = ''; try{ url = localStorage.getItem(QRC_LOGO_URL_KEY)||''; }catch(e){}
-  return { v:1, prefs:qrcPrefs, templates:loadQrcTemplates(), texts:qrcTexts, photos:qrcPhotoChoice, logoUrl:url || null };
+  return { v:1, prefs:qrcPrefs, templates:loadQrcTemplates(), texts:qrcTexts, photos:qrcPhotoChoice, frames:qrcFrames, logoUrl:url || null };
 }
 function qrcTouch(){ try{ if(typeof mirrorSnakesRemote==='function') mirrorSnakesRemote(); }catch(e){} }
 function qrcApplyRemote(q){
@@ -17360,6 +17369,7 @@ function qrcApplyRemote(q){
     if(Array.isArray(q.templates)) localStorage.setItem(QRC_TPL_KEY, JSON.stringify(q.templates.slice(0,6)));
     if(q.texts && typeof q.texts==='object'){ localStorage.setItem(QRC_TEXT_KEY, JSON.stringify(q.texts)); qrcTexts = loadQrcTexts(); }
     if(q.photos && typeof q.photos==='object'){ localStorage.setItem(QRC_PHOTO_KEY, JSON.stringify(q.photos)); qrcPhotoChoice = loadQrcPhotoChoice(); }
+    if(q.frames && typeof q.frames==='object'){ localStorage.setItem(QRC_FRAME_KEY, JSON.stringify(q.frames)); qrcFrames = loadQrcFrames(); }
     const cur = localStorage.getItem(QRC_LOGO_URL_KEY)||'';
     if(!q.logoUrl){ if(cur){ localStorage.removeItem(QRC_LOGO_URL_KEY); localStorage.removeItem(QRC_LOGO_KEY); } }
     else if(q.logoUrl!==cur && /^https:\/\//.test(q.logoUrl)){
@@ -17393,6 +17403,22 @@ function saveQrcPrefs(){ try{ localStorage.setItem(QRC_KEY, JSON.stringify(qrcPr
 function loadQrcPhotoChoice(){ try{ return JSON.parse(localStorage.getItem(QRC_PHOTO_KEY)||'{}')||{}; }catch(e){ return {}; } }
 var qrcPhotoChoice = loadQrcPhotoChoice();
 function saveQrcPhotoChoice(){ try{ localStorage.setItem(QRC_PHOTO_KEY, JSON.stringify(qrcPhotoChoice)); }catch(e){} qrcTouch(); }
+// v6.47 — cadrage de la photo par animal : { x, y } = object-position en %, z = zoom (1 à 3)
+var QRC_FRAME_KEY = 'locus_qrcard_frame_v1';
+function loadQrcFrames(){ try{ return JSON.parse(localStorage.getItem(QRC_FRAME_KEY)||'{}')||{}; }catch(e){ return {}; } }
+var qrcFrames = loadQrcFrames();
+function saveQrcFrames(){ try{ localStorage.setItem(QRC_FRAME_KEY, JSON.stringify(qrcFrames)); }catch(e){} qrcTouch(); }
+function qrcFrameFor(id){
+  const f = qrcFrames[id]; if(!f) return null;
+  const c = (v,a,b)=>Math.max(a, Math.min(b, Number(v)));
+  return { x:c(f.x,0,100)||0, y:c(f.y,0,100)||0, z:c(f.z,1,3)||1 };
+}
+function qrcPhotoImg(id, src, boxCss, extraImgCss){ // photo dans une boîte qui coupe : cadrage + zoom
+  const f = qrcFrameFor(id);
+  const pos = f ? f.x.toFixed(1)+'% '+f.y.toFixed(1)+'%' : '50% 50%';
+  return '<div style="'+boxCss+'overflow:hidden;">'+
+    '<img src="'+escapeHtml(src)+'" alt="" style="width:100%;height:100%;object-fit:cover;object-position:'+pos+';display:block;'+(f && f.z>1 ? 'transform:scale('+f.z.toFixed(2)+');transform-origin:'+pos+';' : '')+(extraImgCss||'')+'"/></div>';
+}
 // Photo de la carte : par défaut la même que Mes reptiles (la plus récente) ; sinon celle choisie, ou aucune.
 function qrcPhotoFor(s){
   const ch = qrcPhotoChoice[s.id];
@@ -17562,18 +17588,18 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   let inner, outerDir = 'row';
   if(src && (P.photo==='left' || P.photo==='right')){
     const pw = (Z.w*frac).toFixed(2);
-    const Pimg = '<img src="'+escapeHtml(src)+'" alt="" style="width:'+pw+'in;height:100%;object-fit:cover;border-radius:0.06in;flex-shrink:0;"/>';
+    const Pimg = qrcPhotoImg(s.id, src, 'width:'+pw+'in;height:100%;border-radius:0.06in;flex-shrink:0;');
     inner = P.photo==='left' ? Pimg+M : M+Pimg;
   } else if(src && P.photo==='top'){
     const ph = (Z.h*frac).toFixed(2); outerDir = 'column';
-    inner = '<img src="'+escapeHtml(src)+'" alt="" style="width:100%;height:'+ph+'in;object-fit:cover;border-radius:0.06in;flex-shrink:0;"/>'+M;
+    inner = qrcPhotoImg(s.id, src, 'width:100%;height:'+ph+'in;border-radius:0.06in;flex-shrink:0;')+M;
   } else inner = M;
   const logo = (P.logoPos && P.logoPos!=='off' && hasAccess('qrcBreederLogo')) ? safeImageSrc(qrcLogo()) : '';
   const corner = { tl:'top:0.06in;left:0.06in;', tr:'top:0.06in;right:0.06in;', bl:'bottom:0.06in;left:0.06in;', br:'bottom:0.06in;right:0.06in;' }[P.logoPos];
   const logoHtml = (logo && corner) ? '<img src="'+escapeHtml(logo)+'" alt="" style="position:absolute;'+corner+'max-width:'+lgIn+'in;max-height:'+lgIn+'in;object-fit:contain;z-index:3;opacity:'+qrcLogoOpacity(false)+';"/>' : '';
   const locusHtml = (lMark==='off' || mPos!=='bottom') ? '' : '<div style="position:absolute;bottom:0.04in;'+(P.logoPos==='br'?'left':'right')+':0.09in;height:0.13in;display:flex;align-items:center;gap:0.04in;z-index:3;font-family:Arial,sans-serif;font-size:6.5pt;font-weight:bold;color:'+mCol+';">'+markInner('0.13in')+'</div>';
   // v6.35 — logo en fond (filigrane pâle) quand la photo n'est pas déjà en fond
-  const bgHtml = (bg ? '<img src="'+escapeHtml(src)+'" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(0.5);z-index:0;"/>' : '');
+  const bgHtml = (bg ? qrcPhotoImg(s.id, src, 'position:absolute;inset:0;z-index:0;', 'filter:brightness(0.5);') : '');
   // v6.31 — bordure au choix (aucune / fine / épaisse, couleur, coins) et lignes de coupe séparées
   const bCol = ({gray:'#9a9a9a', black:'#111', gold:'#b8903a', green:'#3f7d4e'})[P.borderColor] || '#9a9a9a';
   const bW = ({none:0, thin:1.5, thick:4})[P.border]; const bwPx = bW==null ? 1.5 : bW;
@@ -17648,8 +17674,8 @@ async function downloadQrCardsPdf(){
     // html2canvas ne gère pas object-fit (photo étirée) : la copie utilise un fond « cover »
     fd.querySelectorAll('img').forEach(im=>{
       const st = im.getAttribute('style')||''; const m = st.match(/object-fit:\s*(cover|contain)/); if(!m) return;
-      const d = fd.createElement('div'); d.setAttribute('style', st.replace(/object-fit:\s*(cover|contain);?/,''));
-      d.style.backgroundImage = 'url("'+im.src.replace(/"/g,'%22')+'")'; d.style.backgroundSize = m[1]; d.style.backgroundPosition = 'center'; d.style.backgroundRepeat = 'no-repeat';
+      const d = fd.createElement('div'); d.setAttribute('style', st.replace(/object-fit:\s*(cover|contain);?/,'').replace(/object-position:[^;]*;?/,''));
+      d.style.backgroundImage = 'url("'+im.src.replace(/"/g,'%22')+'")'; d.style.backgroundSize = m[1]; const op = st.match(/object-position:\s*([\d.]+%)\s+([\d.]+%)/); d.style.backgroundPosition = op ? op[1]+' '+op[2] : 'center'; d.style.backgroundRepeat = 'no-repeat';
       im.replaceWith(d);
     });
     const pdf = new window.jspdf.jsPDF({ unit:'in', format:'letter', orientation:'portrait' });
@@ -17793,8 +17819,78 @@ function openQrcPhotoPicker(id){
       tile('none', isEn?'No photo':'Aucune photo', cur==='none')+
       list.map(p=>tile(escapeHtml(String(p.id)), '<img src="'+escapeHtml(photoSrc(p))+'" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"/>', cur===p.id)).join('')+
     '</div>'+
-    (list.length ? '' : '<p style="font-size:14px;color:var(--ink-dim);">'+(isEn?'This animal has no photo yet.':'Cet animal n\'a pas encore de photo.')+'</p>');
+    (list.length ? '' : '<p style="font-size:14px;color:var(--ink-dim);">'+(isEn?'This animal has no photo yet.':'Cet animal n\'a pas encore de photo.')+'</p>')+
+    qrcFrameEditorHtml(s, isEn);
+  qrcFrameDraw(id);
 }
+// v6.47 — cadrer la photo : on voit la photo au complet, le cadre montre ce qui sera sur la carte ; toucher = centrer là
+function qrcPhotoBoxIn(){
+  const P = qrcPrefs, Z = QRC_SIZES[P.size] || QRC_SIZES.m, frac = {s:.26,m:.36,l:.46}[P.photoSize] || .36;
+  if(P.photo==='top') return { w:Z.w-0.25, h:Z.h*frac };
+  if(P.photo==='bg') return { w:Z.w, h:Z.h };
+  return { w:Z.w*frac, h:Z.h-0.25 };
+}
+function qrcFrameEditorHtml(s, isEn){
+  const src = qrcPrefs.photo!=='off' ? qrcPhotoFor(s) : null;
+  if(!src) return '';
+  const f = qrcFrameFor(s.id) || { z:1 };
+  const zb = z=>'<button type="button" class="sc-btn'+(Math.abs((f.z||1)-z)<0.01?' accent':'')+'" style="font-size:16px;padding:10px 14px;" onclick="qrcFrameZoom(\''+s.id+'\','+z+')">'+(z===1?(isEn?'Whole':'Entier'):'×'+z)+'</button>';
+  return '<div style="margin-top:16px;padding-top:12px;border-top:1px dashed var(--line);">'+
+    '<div style="font-size:15px;margin:0 0 4px;"><b>🎯 '+(isEn?'Frame the photo':'Cadrer la photo')+'</b></div>'+
+    '<p style="font-size:13.5px;color:var(--ink-dim);margin:0 0 8px;">'+(isEn?'Tap your snake: the frame moves there. The frame shows what will be on the card. Zoom in to fill the space with the snake.':'Touche ton serpent : le cadre se place là. Le cadre montre ce qui sera sur la carte. Zoome pour que le serpent remplisse l\'espace.')+'</p>'+
+    '<div id="qrc-frame-wrap" style="position:relative;line-height:0;border-radius:8px;overflow:hidden;cursor:crosshair;touch-action:manipulation;" onclick="qrcFrameTap(event,\''+s.id+'\')">'+
+      '<img id="qrc-frame-img" src="'+escapeHtml(src)+'" alt="" style="width:100%;max-height:55vh;object-fit:contain;display:block;background:#000;" onload="qrcFrameDraw(\''+s.id+'\')"/>'+
+      '<div id="qrc-frame-rect" style="position:absolute;border:3px solid #ffd54a;box-shadow:0 0 0 9999px rgba(0,0,0,0.55);pointer-events:none;display:none;"></div>'+
+    '</div>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">'+zb(1)+zb(1.5)+zb(2)+zb(3)+
+      '<button type="button" class="sc-btn" style="font-size:16px;padding:10px 14px;" onclick="qrcFrameReset(\''+s.id+'\')">↺ '+(isEn?'Reset':'Recentrer')+'</button></div>'+
+    '<div style="font-size:13px;color:var(--ink-dim);margin:12px 0 4px;">'+(isEn?'Card preview':'Aperçu de la carte')+'</div>'+
+    '<div id="qrc-frame-prev" style="background:var(--bg-panel-2);border-radius:10px;padding:10px;overflow:hidden;"></div>'+
+  '</div>';
+}
+function qrcFrameGeom(id){ // taille relative de la fenêtre visible (en fraction de la photo)
+  const im = document.getElementById('qrc-frame-img'); if(!im || !im.naturalWidth) return null;
+  const B = qrcPhotoBoxIn(), f = qrcFrameFor(id) || { x:50, y:50, z:1 };
+  const k = Math.max(B.w/im.naturalWidth, B.h/im.naturalHeight);
+  return { im, f, vw: Math.min(1, B.w/(im.naturalWidth*k*f.z)), vh: Math.min(1, B.h/(im.naturalHeight*k*f.z)) };
+}
+function qrcFrameDraw(id){
+  const g = qrcFrameGeom(id), r = document.getElementById('qrc-frame-rect');
+  const prev = document.getElementById('qrc-frame-prev');
+  if(prev){ const s = savedSnakes.find(x=>x.id===id); if(s) prev.innerHTML = '<div style="width:max-content;margin:0 auto;zoom:'+Math.min(1, 280/((QRC_SIZES[qrcPrefs.size]||QRC_SIZES.m).w*96)).toFixed(3)+';">'+qrcCardHtml(s, currentLang==='en')+'</div>'; }
+  if(!g || !r) return;
+  // zone réellement occupée par la photo (object-fit: contain dans l'élément)
+  const W = g.im.clientWidth, H = g.im.clientHeight, ar = g.im.naturalWidth/g.im.naturalHeight;
+  let dw = W, dh = W/ar; if(dh > H){ dh = H; dw = H*ar; }
+  const ox = (W-dw)/2, oy = (H-dh)/2, px = g.f.x/100, py = g.f.y/100;
+  r.style.display = 'block';
+  r.style.left = (ox + px*(1-g.vw)*dw)+'px'; r.style.top = (oy + py*(1-g.vh)*dh)+'px';
+  r.style.width = (g.vw*dw)+'px'; r.style.height = (g.vh*dh)+'px';
+}
+function qrcFrameSetCenter(id, cx, cy, z){
+  const cur = qrcFrameFor(id) || { x:50, y:50, z:1 };
+  qrcFrames[id] = { x:cur.x, y:cur.y, z: z || cur.z, cx:Math.round(cx*1000)/1000, cy:Math.round(cy*1000)/1000 }; // cx/cy : point visé (gardé pour les zooms)
+  const g = qrcFrameGeom(id); if(!g) return;
+  const p = (c,v)=> v>=0.999 ? 50 : Math.max(0, Math.min(100, (c - v/2)/(1 - v)*100));
+  qrcFrames[id].x = Math.round(p(cx, g.vw)*10)/10; qrcFrames[id].y = Math.round(p(cy, g.vh)*10)/10;
+  saveQrcFrames(); qrcFrameDraw(id);
+}
+function qrcFrameCenter(id){ const f0 = qrcFrames[id]; if(f0 && f0.cx!=null && f0.cy!=null) return { cx:+f0.cx, cy:+f0.cy }; const g = qrcFrameGeom(id); if(!g) return { cx:.5, cy:.5 }; return { cx: g.f.x/100*(1-g.vw) + g.vw/2, cy: g.f.y/100*(1-g.vh) + g.vh/2 }; }
+function qrcFrameTap(ev, id){
+  const im = document.getElementById('qrc-frame-img'); if(!im || !im.naturalWidth) return;
+  const rc = im.getBoundingClientRect(), ar = im.naturalWidth/im.naturalHeight;
+  let dw = rc.width, dh = rc.width/ar; if(dh > rc.height){ dh = rc.height; dw = rc.height*ar; }
+  const ox = rc.left + (rc.width-dw)/2, oy = rc.top + (rc.height-dh)/2;
+  const cx = Math.max(0, Math.min(1, (ev.clientX-ox)/dw)), cy = Math.max(0, Math.min(1, (ev.clientY-oy)/dh));
+  qrcFrameSetCenter(id, cx, cy);
+}
+function qrcFrameZoom(id, z){
+  const c = qrcFrameCenter(id);
+  qrcFrameSetCenter(id, c.cx, c.cy, z);
+  const isEn = currentLang==='en';
+  document.querySelectorAll('#qrcards-body button.sc-btn').forEach(b=>{ const m = (b.getAttribute('onclick')||'').match(/qrcFrameZoom\('[^']*',([\d.]+)\)/); if(m) b.classList.toggle('accent', Math.abs(Number(m[1])-z)<0.01); });
+}
+function qrcFrameReset(id){ delete qrcFrames[id]; saveQrcFrames(); qrcFrameDraw(id); document.querySelectorAll('#qrcards-body button.sc-btn').forEach(b=>{ const m = (b.getAttribute('onclick')||'').match(/qrcFrameZoom\('[^']*',([\d.]+)\)/); if(m) b.classList.toggle('accent', Number(m[1])===1); }); }
 function setQrcPhoto(id, val){
   if(!val) delete qrcPhotoChoice[id]; else qrcPhotoChoice[id] = val;
   saveQrcPhotoChoice(); renderQrCardsModal();
