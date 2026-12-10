@@ -2446,7 +2446,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.44';
+const APP_VERSION = '2026.09.01.6.45';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5836,6 +5836,15 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.45', date:'2026-12-10',
+    title:{ fr:'📋 Accouplements : page MorphMarket copiée', en:'📋 Pairings: copied MorphMarket page' },
+    changes:{
+      fr:[ '📋 « Importer des accouplements » › « Ou colle ta liste » : tu peux maintenant coller tout le texte d\'une page « View Pair » de MorphMarket (ou de plusieurs). LOCUS y retrouve le mâle et la femelle par leur nom ou leur ID.',
+           'Gratuit.' ],
+      en:[ '📋 « Import pairings » › « Or paste your list »: you can now paste the whole text of a MorphMarket « View Pair » page (or several). LOCUS finds the male and the female by their name or ID.',
+           'Free.' ]
+    }
+  },
   { version:'6.44', date:'2026-12-10',
     title:{ fr:'🏷️ Cartes QR : marque LOCUS lisible', en:'🏷️ QR cards: readable LOCUS mark' },
     changes:{
@@ -32165,7 +32174,21 @@ function pairImpFromText(){
   const el = document.getElementById('pairimp-text');
   const lines = (el && el.value || '').split(/\r?\n/).map(x=>x.trim()).filter(x=>x && /[a-z0-9]/i.test(x));
   if(!lines.length){ alert(isEn?'Paste at least one line (male, female, date).':'Colle au moins une ligne (mâle, femelle, date).'); return; }
-  const rows = [['male','female','date']].concat(lines.slice(0,500).map(pairImpParseLine));
+  let rows = [['male','female','date']].concat(lines.slice(0,500).map(pairImpParseLine));
+  // v6.45 — page MorphMarket copiée (« View Pair » / « Sire & Dam ») : un couple s'étale sur plusieurs lignes
+  // (nom, ID, 1x, gènes…). On repère les animaux connus dans l'ordre, puis on les apparie mâle + femelle.
+  const fullTxt = lines.join('\n');
+  const lineOk = rows.slice(1).filter(r=>pairImpFindSnake(r[0]) && pairImpFindSnake(r[1])).length;
+  if(/sire\s*&\s*dam|view pair/i.test(fullTxt) || !lineOk){
+    const seq = [];
+    lines.forEach(l=>{ const sn = pairImpFindSnake(l.replace(/[()]/g,'').trim()); if(sn && seq[seq.length-1]!==sn) seq.push(sn); });
+    const out = []; let pm = null, pf = null;
+    seq.forEach(sn=>{
+      if(sn.sex==='male'){ pm = sn; } else if(sn.sex==='female'){ pf = sn; } else { if(!pm) pm = sn; else pf = sn; }
+      if(pm && pf){ out.push([pm.animalId||pm.name, pf.animalId||pf.name, '']); pm = null; pf = null; }
+    });
+    if(out.length >= lineOk) rows = [['male','female','date']].concat(out);
+  }
   closeQuickModal();
   pairImpAnalyze([{ rows }]);
 }
