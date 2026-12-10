@@ -53,6 +53,25 @@
      paramètres qui changent vraiment le contenu public (guide, public, litter, lang). -->
 <link rel="canonical" id="canonical-link" href="https://app.locusscales.com/"/>
 <script>
+// v6.29 — protection « réseaux sociaux » des étiquettes de bac (demande d'Alex, toujours active) : un QR de bac
+// (?snake= ou ?rack=) scanné par quelqu'un qui n'est NI connecté NI propriétaire de l'animal sur cet appareil
+// est renvoyé sur le site public, jamais sur une page de l'animal. Comme MorphMarket. Vérifié avant tout affichage.
+(function(){
+  try{
+    var q = new URLSearchParams(location.search), sid = q.get('snake'), rid = q.get('rack');
+    if(!sid && !rid) return;
+    var logged = false;
+    for(var i=0;i<localStorage.length;i++){ var k = localStorage.key(i)||''; if(/^sb-.+-auth-token$/.test(k) && localStorage.getItem(k)){ logged = true; break; } }
+    if(logged) return;
+    var mine = [];
+    try{ mine = JSON.parse(localStorage.getItem('locus_snakes_v1')||'[]')||[]; }catch(e){ mine = []; }
+    if(sid && mine.some(function(x){ return x && x.id===sid; })) return;
+    if(rid && mine.some(function(x){ return x && x.placement && x.placement.rackId===rid; })) return;
+    location.replace('https://www.locusscales.com/');
+  }catch(e){}
+})();
+</script>
+<script>
 (function(){
   try{
     var keep = ['guide','public','litter','lang'];
@@ -1413,6 +1432,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <button class="sc-btn" id="mine-toggle-filters-btn" style="text-align:left;" onclick="toggleFilterPanel();closeMineMoreMenu();">🔍 <span data-i18n="filtersSortBtn">Filtres & tri</span></button>
       <button class="sc-btn" id="batch-mode-toggle-btn" style="text-align:left;" onclick="toggleBatchMode();closeMineMoreMenu();">☑️ <span data-i18n="batchSelectBtn">Sélection multiple</span></button>
       <button class="sc-btn" id="lineage-toggle-btn" style="text-align:left;" onclick="toggleLineageVisible();closeMineMoreMenu();">🧬 <span data-i18n="lineageMenuBtn">Santé des lignées</span></button>
+      <button class="sc-btn" id="qr-cards-btn" style="text-align:left;" onclick="closeMineMoreMenu();openQrCardsModal();">🏷️ <span data-i18n="qrCardsMenuBtn">Cartes QR à imprimer</span></button>
     </div>
 
     <!-- v4.81 — demande d'Alex : le panneau Filtres & tri s'ouvre AU-DESSUS des reptiles (plus besoin de défiler toute la liste) -->
@@ -2425,7 +2445,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.26';
+const APP_VERSION = '2026.09.01.6.29';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5812,6 +5832,41 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.29', date:'2026-12-10',
+    title:{ fr:'🛡️ Étiquettes de bac protégées', en:'🛡️ Tub labels protected' },
+    changes:{
+      fr:[ '🛡️ Si quelqu\'un d\'autre scanne une de tes étiquettes de bac (par exemple sur une photo publiée), il arrive sur le site de LOCUS, jamais sur la fiche de ton animal. Toi, connecté, tu arrives sur l\'animal comme avant.',
+           'S\'applique à toutes les étiquettes de bac, celles déjà imprimées aussi. Toujours active.',
+           'Gratuit.' ],
+      en:[ '🛡️ If someone else scans one of your tub labels (for example on a posted photo), they land on the LOCUS website, never on your animal\'s page. You, logged in, land on the animal as before.',
+           'Applies to every tub label, already printed ones too. Always on.',
+           'Free.' ]
+    }
+  },
+  { version:'6.28', date:'2026-12-10',
+    title:{ fr:'🎨 Cartes QR : ta mise en page', en:'🎨 QR cards: your own layout' },
+    changes:{
+      fr:[ '🎨 Cartes QR à imprimer › « Mise en page et contenu de la carte » : 3 grosseurs de carte (plusieurs par feuille Lettre), photo à gauche, à droite, en haut ou en fond (3 grosseurs), QR avec le logo LOCUS (3 grosseurs, 4 positions, fond blanc ou transparent).',
+           '🏷️ Choisis ce qui est écrit : nom, ID, sexe, morph, espèce, date de naissance, parents, dernier poids, place dans le rack. Un aperçu montre la carte avant d\'imprimer.',
+           '🖼️ Par défaut, la photo est celle de Mes reptiles. Touche la petite photo à côté d\'un animal pour en choisir une autre, ou aucune.',
+           'Gratuit.' ],
+      en:[ '🎨 QR cards to print › « Card layout and content »: 3 card sizes (several per letter sheet), photo on the left, right, top or as background (3 sizes), QR with the LOCUS logo (3 sizes, 4 positions, white or transparent background).',
+           '🏷️ Choose what is written: name, ID, sex, morph, species, birth date, parents, last weight, rack spot. A preview shows the card before printing.',
+           '🖼️ By default, the photo is the one from My reptiles. Tap the small photo next to an animal to pick another one, or none.',
+           'Free.' ]
+    }
+  },
+  { version:'6.27', date:'2026-12-10',
+    title:{ fr:'🏷️ Cartes QR à imprimer, au même endroit', en:'🏷️ QR cards to print, all in one place' },
+    changes:{
+      fr:[ '🏷️ Nouveau : « Cartes QR à imprimer », dans le menu ☰ et dans Mes reptiles › ⋯ Plus. Choisis tes animaux (tous, un rack, ceux hors rack, ou par recherche), coche, puis imprime ou enregistre en PDF. Scanner une carte ouvre l\'animal pour noter un repas, une mue, un poids…',
+           '⚙️ Tu choisis ce qui apparaît sur la carte directement dans cet écran.',
+           'Gratuit.' ],
+      en:[ '🏷️ New: « QR cards to print », in the ☰ menu and in My reptiles › ⋯ More. Pick your animals (all, one rack, those outside a rack, or by search), check them, then print or save as PDF. Scanning a card opens the animal to log a meal, a shed, a weight…',
+           '⚙️ Choose what appears on the card right in that screen.',
+           'Free.' ]
+    }
+  },
   { version:'6.26', date:'2026-12-10',
     title:{ fr:'🦎 Moins de réglages « python royal » pour les autres espèces', en:'🦎 Fewer « ball python » settings for other species' },
     changes:{
@@ -7969,7 +8024,7 @@ const I18N = {
     valueNote: 'Ajoute un prix estimé (à ta devise) dans chaque ligne ci-dessus. « Valeur attendue » = probabilités × nombre d\'œufs choisi × prix. « Valeur réelle » = ce que tu as coché ci-dessus × prix. LOCUS retient ton dernier prix pour chaque résultat (réservé au palier Première ponte et Illimité après la bêta). Les prix ne sont pas fournis automatiquement — le marché varie trop pour que je les invente, à toi de les entrer.',
     // Phase 2 — Mes reptiles
     newReptileTitle: 'Nouveau reptile',
-    filtersSortBtn: 'Filtres & tri', mineMoreBtn: 'Plus', lineageMenuBtn: 'Santé des lignées',
+    filtersSortBtn: 'Filtres & tri', mineMoreBtn: 'Plus', lineageMenuBtn: 'Santé des lignées', qrCardsMenuBtn: 'Cartes QR à imprimer',
     ficheLabel: 'FICHE',
     sexMale: 'Mâle',
     sexFemale: 'Femelle',
@@ -8568,7 +8623,7 @@ const I18N = {
     valueNote: 'Add an estimated price (in your currency) on each row above. "Expected Value" = probability × chosen egg count × price. "Actual Value" = what you checked off above × price. LOCUS remembers your last price for each result (reserved for the First Clutch and Unlimited tiers after the beta). Prices aren\'t provided automatically — the market varies too much for us to guess, you enter them.',
     // Phase 2 — My Reptiles
     newReptileTitle: 'New Reptile',
-    filtersSortBtn: 'Filters & sort', mineMoreBtn: 'More', lineageMenuBtn: 'Lineage health',
+    filtersSortBtn: 'Filters & sort', mineMoreBtn: 'More', lineageMenuBtn: 'Lineage health', qrCardsMenuBtn: 'QR cards to print',
     ficheLabel: 'RECORD',
     sexMale: 'Male',
     sexFemale: 'Female',
@@ -16973,11 +17028,242 @@ function printRackTubLabels(rackId){
   const rack = getRack(rackId); if(!rack) return;
   const list = rackTubLabelSnakes(rackId);
   if(!list.length){ alert(isEn ? 'No animal in this rack yet.' : 'Aucun animal dans ce rack pour l\'instant.'); return; }
+  printTubLabelsFor(list, (isEn?'Tub labels — ':'Étiquettes de bacs — ')+rack.name);
+}
+// v6.27 — écran « Cartes QR » (demande d'Alex, gratuit) : choisir des animaux (filtre + cases à cocher)
+// et imprimer / enregistrer en PDF leurs cartes de bac (QR → fiche pour noter repas, mue, etc.).
+var qrCardsSel = new Set(), qrCardsFilter = 'all', qrCardsQ = '';
+function qrCardsCandidates(){
+  return savedSnakes.filter(s=>s && s.status!=='deceased' && s.status!=='sold');
+}
+function qrCardsVisible(){
+  const q = labelNorm(qrCardsQ);
+  return qrCardsCandidates().filter(s=>{
+    const pl = s.placement||{};
+    if(qrCardsFilter==='norack' && pl.mode==='rack') return false;
+    if(qrCardsFilter.startsWith('rack:') && !(pl.mode==='rack' && pl.rackId===qrCardsFilter.slice(5))) return false;
+    if(q && !labelNorm(snakeName(s)+' '+(s.animalId||'')).includes(q)) return false;
+    return true;
+  }).sort((a,b)=>snakeName(a).localeCompare(snakeName(b)));
+}
+function openQrCardsModal(){
+  if(!requireAuthOrPrompt()) return;
+  showQuickModal('🏷️ '+(currentLang==='en'?'QR cards to print':'Cartes QR à imprimer'), '<div id="qrcards-body"></div>');
+  renderQrCardsModal();
+}
+function renderQrCardsModal(){
+  const box = document.getElementById('qrcards-body'); if(!box) return;
+  const isEn = currentLang==='en';
+  const rackList = (typeof racks!=='undefined' && Array.isArray(racks)) ? racks : [];
+  const vis = qrCardsVisible();
+  const opts = [['all', isEn?'All my animals':'Tous mes animaux'], ['norack', isEn?'Not in a rack':'Pas dans un rack']]
+    .concat(rackList.map(r=>['rack:'+r.id, (isEn?'Rack: ':'Rack : ')+r.name]));
+  const nSel = qrCardsCandidates().filter(s=>qrCardsSel.has(s.id)).length;
+  const big = 'font-size:16px;padding:12px;';
+  box.innerHTML =
+    '<p style="font-size:15px;line-height:1.5;margin:0 0 10px;">'+(isEn?'Check the animals, then print. Scanning a card opens the animal to log a meal, a shed, a weight…':'Coche les animaux, puis imprime. Scanner une carte ouvre l\'animal pour noter un repas, une mue, un poids…')+'</p>'+
+    '<select class="egg-select" style="width:100%;font-size:16px;padding:10px;margin-bottom:8px;" onchange="qrCardsFilter=this.value;renderQrCardsModal();">'+
+      opts.map(o=>'<option value="'+escapeHtml(o[0])+'"'+(o[0]===qrCardsFilter?' selected':'')+'>'+escapeHtml(o[1])+'</option>').join('')+'</select>'+
+    '<input type="search" id="qrcards-q" value="'+escapeHtml(qrCardsQ)+'" placeholder="'+(isEn?'Search: name or ID':'Chercher : nom ou ID')+'" oninput="qrCardsQ=this.value;clearTimeout(window.__qcT);window.__qcT=setTimeout(()=>{renderQrCardsModal();const i=document.getElementById(\'qrcards-q\');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)" style="width:100%;font-size:16px;padding:10px;margin-bottom:8px;box-sizing:border-box;"/>'+
+    '<div style="display:flex;gap:8px;margin-bottom:8px;">'+
+      '<button type="button" class="sc-btn" style="flex:1;'+big+'" onclick="qrCardsAll(true)">☑️ '+(isEn?'Check all shown':'Tout cocher')+'</button>'+
+      '<button type="button" class="sc-btn" style="flex:1;'+big+'" onclick="qrCardsAll(false)">⬜ '+(isEn?'Uncheck all':'Tout décocher')+'</button>'+
+    '</div>'+
+    '<div style="max-height:42vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px;margin-bottom:10px;">'+
+      (vis.length ? vis.map(s=>{
+        const pl = s.placement||{}; const r = pl.mode==='rack' ? getRack(pl.rackId) : null;
+        const where = r ? r.name+(pl.row&&pl.tub?' · '+(isEn?'Row ':'Rangée ')+pl.row+' · '+(isEn?'Tub ':'Bac ')+pl.tub:'') : '';
+        return '<label style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:16px;">'+
+          '<input type="checkbox" style="width:24px;height:24px;flex-shrink:0;accent-color:var(--sage);"'+(qrCardsSel.has(s.id)?' checked':'')+' onchange="qrCardsToggle(\''+s.id+'\', this.checked)"/>'+
+          '<span style="flex:1;"><b>'+escapeHtml(snakeName(s))+'</b><br><span style="font-size:13px;color:var(--ink-dim);">'+escapeHtml(speciesDisplayLabel(s.species||'ball_python'))+(where?' — '+escapeHtml(where):'')+'</span></span>'+
+          (qrcPrefs.photo!=='off' ? (function(){ const src = qrcPhotoFor(s); return '<button type="button" onclick="event.preventDefault();event.stopPropagation();openQrcPhotoPicker(\''+s.id+'\')" aria-label="'+(isEn?'Choose the photo':'Choisir la photo')+'" style="width:48px;height:48px;flex-shrink:0;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg-panel-2);color:var(--ink-dim);font-size:11px;cursor:pointer;">'+(src?'<img src="'+escapeHtml(src)+'" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"/>':(isEn?'No photo':'Aucune'))+'</button>'; })() : '')+
+        '</label>';
+      }).join('') : '<p style="font-size:15px;color:var(--ink-dim);">'+(isEn?'No animal here.':'Aucun animal ici.')+'</p>')+
+    '</div>'+
+    '<details id="qrc-layout" style="margin-bottom:10px;"'+(window.__qrcOpen?' open':'')+' ontoggle="window.__qrcOpen=this.open"><summary style="font-size:16px;cursor:pointer;padding:8px 0;">🎨 '+(isEn?'Card layout and content':'Mise en page et contenu de la carte')+'</summary>'+qrcLayoutHtml(isEn)+'</details>'+
+    '<button type="button" class="save-btn" style="width:100%;font-size:18px;padding:14px;"'+(nSel?'':' disabled')+' onclick="printQrCardsSelection()">🖨️ '+(isEn?'Print / save as PDF':'Imprimer / enregistrer en PDF')+' ('+nSel+')</button>'+
+    '<p style="font-size:13px;color:var(--ink-dim);margin:8px 0 0;line-height:1.5;">'+(isEn?'On iPhone: in the print screen, tap Share (or pinch the preview) to save the PDF.':'Sur iPhone : dans l\'écran d\'impression, touche Partager (ou écarte l\'aperçu avec deux doigts) pour enregistrer le PDF.')+'</p>';
+}
+// v6.28 — mise en page des cartes QR (demande d'Alex, gratuit) : 3 grosseurs, photo (gauche/droite/haut/fond,
+// 3 grosseurs, photo choisie par animal), QR avec logo LOCUS (taille, position, fond blanc ou transparent),
+// champs (nom, ID, sexe, morph, naissance, parents…). QR fait dans le téléphone (SVG net à l'impression, hors ligne OK).
+// Réglages et photo choisie gardés dans ce téléphone seulement (localStorage), rien d'ajouté à la fiche synchronisée.
+var QRC_KEY = 'locus_qrcard_prefs_v1', QRC_PHOTO_KEY = 'locus_qrcard_photo_v1';
+var QRC_SIZES = { s:{ w:2, h:2, name:11, line:7.5, qr:{s:.75,m:.95,l:1.15} }, m:{ w:3.5, h:2, name:13, line:8.5, qr:{s:.9,m:1.2,l:1.5} }, l:{ w:3.8, h:3, name:16, line:10, qr:{s:1.2,m:1.6,l:2.0} } };
+var QRC_FIELDS = [
+  { key:'name', fr:'Nom', en:'Name' }, { key:'id', fr:'ID', en:'ID' }, { key:'sex', fr:'Sexe', en:'Sex' },
+  { key:'genetics', fr:'Morph (gènes)', en:'Morph (genes)' }, { key:'species', fr:'Espèce', en:'Species' },
+  { key:'birthDate', fr:'Date de naissance', en:'Birth date' }, { key:'parents', fr:'Parents', en:'Parents' },
+  { key:'weight', fr:'Dernier poids', en:'Last weight' }, { key:'slot', fr:'Rack, rangée et bac', en:'Rack, row and tub' },
+];
+function loadQrcPrefs(){
+  const d = { size:'m', photo:'left', photoSize:'m', qrPos:'right', qrBg:'white', qrSize:'m', f:{ name:true, id:true, sex:true, genetics:true, species:false, birthDate:true, parents:false, weight:false, slot:false } };
+  try{ const r = JSON.parse(localStorage.getItem(QRC_KEY)||'null'); if(r){ Object.assign(d, r); d.f = Object.assign({}, d.f, r.f||{}); } }catch(e){}
+  return d;
+}
+var qrcPrefs = loadQrcPrefs();
+function saveQrcPrefs(){ try{ localStorage.setItem(QRC_KEY, JSON.stringify(qrcPrefs)); }catch(e){} }
+function loadQrcPhotoChoice(){ try{ return JSON.parse(localStorage.getItem(QRC_PHOTO_KEY)||'{}')||{}; }catch(e){ return {}; } }
+var qrcPhotoChoice = loadQrcPhotoChoice();
+function saveQrcPhotoChoice(){ try{ localStorage.setItem(QRC_PHOTO_KEY, JSON.stringify(qrcPhotoChoice)); }catch(e){} }
+// Photo de la carte : par défaut la même que Mes reptiles (la plus récente) ; sinon celle choisie, ou aucune.
+function qrcPhotoFor(s){
+  const ch = qrcPhotoChoice[s.id];
+  if(ch==='none') return null;
+  const list = (s.photos||[]).filter(p=>p && photoSrc(p));
+  if(ch){ const p = list.find(x=>x.id===ch); if(p) return photoSrc(p); }
+  return snakeLatestPhotoSrc(s) || null;
+}
+function qrcSvg(text, transparent){
+  const qr = qrcode(0, 'H'); qr.addData(text); qr.make();
+  const n = qr.getModuleCount(), q = 2, N = n + q*2;
+  let d = '';
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(qr.isDark(r,c)) d += 'M'+(c+q)+' '+(r+q)+'h1v1h-1z';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+N+' '+N+'" shape-rendering="crispEdges" style="width:100%;height:100%;display:block;">'+
+    (transparent ? '' : '<rect width="'+N+'" height="'+N+'" fill="#fff"/>')+'<path d="'+d+'" fill="#000"/></svg>';
+}
+function qrcQrBox(s, inch, transparent){
+  const logo = location.origin + location.pathname.replace(/[^/]*$/, '') + 'icons/icon-192.png';
+  const lp = (inch*0.22).toFixed(3);
+  return '<div style="position:relative;width:'+inch+'in;height:'+inch+'in;flex-shrink:0;">'+qrcSvg(buildQrData(s), transparent)+
+    '<img src="'+logo+'" alt="" style="position:absolute;left:50%;top:50%;width:'+lp+'in;height:'+lp+'in;transform:translate(-50%,-50%);border:0.03in solid #fff;border-radius:0.05in;background:#fff;"/></div>';
+}
+function qrcLines(s, isEn){
+  const f = qrcPrefs.f, out = [];
+  if(f.id && s.animalId) out.push('ID '+s.animalId);
+  const sexTxt = s.sex==='male' ? (isEn?'♂ Male':'♂ Mâle') : s.sex==='female' ? (isEn?'♀ Female':'♀ Femelle') : (isEn?'Unsexed':'Non sexé');
+  if(f.species && f.sex) out.push(speciesDisplayLabel(s.species||'ball_python')+' · '+sexTxt);
+  else if(f.species) out.push(speciesDisplayLabel(s.species||'ball_python'));
+  else if(f.sex) out.push(sexTxt);
+  if(f.genetics) out.push(summarizeGenes(s.genes));
+  if(f.birthDate && s.birthDate) out.push((isEn?'Born ':'Né(e) ')+s.birthDate);
+  if(f.parents && (s.sireId || s.damId)){
+    const sire = s.sireId ? savedSnakes.find(x=>x.id===s.sireId) : null, dam = s.damId ? savedSnakes.find(x=>x.id===s.damId) : null;
+    out.push((sire?snakeName(sire):'?')+' × '+(dam?snakeName(dam):'?'));
+  }
+  if(f.weight && s.health && s.health.weights && s.health.weights.length){ const w = [...s.health.weights].sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0]; out.push(fmtWeight(w.value)); }
+  if(f.slot && s.placement && s.placement.mode==='rack'){ const r = getRack(s.placement.rackId); if(r) out.push(r.name+(s.placement.row&&s.placement.tub?' · '+(isEn?'R':'R')+s.placement.row+' '+(isEn?'T':'B')+s.placement.tub:'')); }
+  return out;
+}
+function qrcCardHtml(s, isEn){
+  const P = qrcPrefs, Z = QRC_SIZES[P.size] || QRC_SIZES.m, pad = 0.1;
+  const src = P.photo==='off' ? null : qrcPhotoFor(s);
+  const bg = !!(src && P.photo==='bg');
+  const txtColor = bg ? '#fff' : '#111', subColor = bg ? '#f1e9d8' : '#444';
+  const lines = qrcLines(s, isEn);
+  const T = '<div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:safe center;'+((P.qrPos==='top'||P.qrPos==='bottom')?'text-align:center;align-items:center;':'')+'color:'+txtColor+';overflow:hidden;">'+
+    (P.f.name ? '<div style="font-weight:bold;font-size:'+Z.name+'pt;line-height:1.1;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(snakeName(s))+'</div>' : '')+
+    lines.map(l=>'<div style="font-size:'+Z.line+'pt;line-height:1.25;flex-shrink:0;color:'+subColor+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(l)+'</div>').join('')+'</div>';
+  const vert = (P.qrPos==='top'||P.qrPos==='bottom');
+  const frac = {s:.26,m:.36,l:.46}[P.photoSize] || .36, gap = 0.08;
+  const side = !!(src && (P.photo==='left' || P.photo==='right')), topP = !!(src && P.photo==='top');
+  // Espace réel laissé au QR + texte (le QR rapetisse au besoin pour que le texte reste visible)
+  const availW = Z.w - 2*pad - (side ? Z.w*frac + gap : 0), availH = Z.h - 2*pad - (topP ? Z.h*frac + gap : 0);
+  let qIn = Z.qr[P.qrSize]||Z.qr.m;
+  qIn = vert ? Math.min(qIn, availH*0.55, availW) : Math.min(qIn, availH, availW*0.55);
+  qIn = Math.max(0.45, Math.round(qIn*100)/100);
+  const Q = qrcQrBox(s, qIn, P.qrBg==='clear');
+  const M = '<div style="flex:1;min-width:0;min-height:0;display:flex;flex-direction:'+(vert?'column':'row')+';align-items:center;gap:0.08in;">'+((P.qrPos==='left'||P.qrPos==='top') ? Q+T : T+Q)+'</div>';
+  let inner, outerDir = 'row';
+  if(src && (P.photo==='left' || P.photo==='right')){
+    const pw = (Z.w*frac).toFixed(2);
+    const Pimg = '<img src="'+escapeHtml(src)+'" alt="" style="width:'+pw+'in;height:100%;object-fit:cover;border-radius:0.06in;flex-shrink:0;"/>';
+    inner = P.photo==='left' ? Pimg+M : M+Pimg;
+  } else if(src && P.photo==='top'){
+    const ph = (Z.h*frac).toFixed(2); outerDir = 'column';
+    inner = '<img src="'+escapeHtml(src)+'" alt="" style="width:100%;height:'+ph+'in;object-fit:cover;border-radius:0.06in;flex-shrink:0;"/>'+M;
+  } else inner = M;
+  const bgHtml = bg ? '<img src="'+escapeHtml(src)+'" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(0.5);z-index:0;"/>' : '';
+  return '<div class="qrc" style="position:relative;overflow:hidden;width:'+Z.w+'in;height:'+Z.h+'in;box-sizing:border-box;border:1px dashed #999;border-radius:0.08in;background:#fff;font-family:Arial,sans-serif;">'+bgHtml+
+    '<div style="position:relative;z-index:1;width:100%;height:100%;box-sizing:border-box;padding:'+pad+'in;display:flex;flex-direction:'+outerDir+';gap:0.08in;align-items:stretch;">'+inner+'</div></div>';
+}
+function qrcPerPage(){
+  const Z = QRC_SIZES[qrcPrefs.size] || QRC_SIZES.m, W = 7.9, H = 10.4, g = 0.08;
+  return Math.max(1, Math.floor((W+g)/(Z.w+g))) * Math.max(1, Math.floor((H+g)/(Z.h+g)));
+}
+function qrcWarning(isEn){
+  const P = qrcPrefs;
+  if(P.photo==='bg' && P.qrBg==='clear') return isEn?'Transparent QR on a photo may not scan well. White background recommended.':'QR transparent sur une photo : il risque de mal scanner. Fond blanc conseillé.';
+  if(P.size==='s' && P.photo!=='off' && P.photo!=='bg' && P.photoSize!=='s') return isEn?'Small card with a big photo: everything gets cramped. Test one card before printing a batch.':'Petite carte avec une grosse photo : tout devient serré. Teste une carte avant d\'imprimer un lot.';
+  return '';
+}
+function printQrCards(list){
+  const isEn = currentLang==='en';
+  if(!list.length) return;
+  const win = window.open('', '_blank');
+  if(!win){ showToast(isEn?'Allow pop-ups to print.':'Autorise les fenêtres surgissantes pour imprimer.', 'error'); return; }
+  win.document.write('<html><head><meta charset="utf-8"><title>'+(isEn?'LOCUS — QR cards':'LOCUS — Cartes QR')+'</title><style>'+
+    '@page{size:letter;margin:0.3in;}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;}'+
+    '.grid{display:flex;flex-wrap:wrap;gap:0.08in;align-content:flex-start;}.qrc{break-inside:avoid;page-break-inside:avoid;}'+
+    '@media screen{body{margin:0.3in;}}</style></head><body><div class="grid">'+list.map(s=>qrcCardHtml(s, isEn)).join('')+'</div>'+
+    '<script>window.addEventListener("load",function(){setTimeout(function(){window.print();},300);});<\/script></body></html>');
+  win.document.close();
+}
+function setQrcPref(k, v){ qrcPrefs[k] = v; saveQrcPrefs(); renderQrCardsModal(); }
+function setQrcField(k, on){ qrcPrefs.f[k] = !!on; saveQrcPrefs(); renderQrCardsModal(); }
+function qrcLayoutHtml(isEn){
+  const P = qrcPrefs, per = qrcPerPage();
+  const sel = (k, label, opts)=>'<label style="display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--ink-dim);">'+label+
+    '<select class="egg-select" style="font-size:15px;padding:8px;" onchange="setQrcPref(\''+k+'\', this.value)">'+opts.map(o=>'<option value="'+o[0]+'"'+(P[k]===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>';
+  const S3 = [['s', isEn?'Small':'Petite'], ['m', isEn?'Medium':'Moyenne'], ['l', isEn?'Large':'Grande']];
+  const first = qrCardsCandidates().find(s=>qrCardsSel.has(s.id)) || qrCardsVisible()[0];
+  const warn = qrcWarning(isEn);
+  return '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0;">'+
+      sel('size', isEn?'Card size':'Grosseur de carte', [['s', (isEn?'Small':'Petite')+' 2×2 in'], ['m', (isEn?'Medium':'Moyenne')+' 3.5×2 in'], ['l', (isEn?'Large':'Grande')+' 3.8×3 in']])+
+      sel('qrSize', isEn?'QR size':'Grosseur du QR', S3)+
+      sel('qrPos', isEn?'QR position':'Position du QR', [['left', isEn?'Left':'À gauche'], ['right', isEn?'Right':'À droite'], ['top', isEn?'Top':'En haut'], ['bottom', isEn?'Bottom':'En bas']])+
+      sel('qrBg', isEn?'QR background':'Fond du QR', [['white', isEn?'White':'Blanc'], ['clear', isEn?'Transparent':'Transparent']])+
+      sel('photo', isEn?'Photo':'Photo', [['off', isEn?'No photo':'Sans photo'], ['left', isEn?'Left':'À gauche'], ['right', isEn?'Right':'À droite'], ['top', isEn?'Top':'En haut'], ['bg', isEn?'Background':'En fond']])+
+      sel('photoSize', isEn?'Photo size':'Grosseur de la photo', S3)+
+    '</div>'+
+    '<div style="font-size:13px;color:var(--ink-dim);margin:4px 0;">'+(isEn?'On the card:':'Sur la carte :')+'</div>'+
+    '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;">'+
+      QRC_FIELDS.map(f=>'<label style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:15px;"><input type="checkbox" style="width:22px;height:22px;" '+(P.f[f.key]?'checked':'')+' onchange="setQrcField(\''+f.key+'\', this.checked)"/><span>'+(isEn?f.en:f.fr)+'</span></label>').join('')+
+    '</div>'+
+    (warn ? '<p style="font-size:13px;color:var(--gold);margin:6px 0;">⚠ '+warn+'</p>' : '')+
+    '<div style="font-size:13px;color:var(--ink-dim);margin:8px 0 4px;">'+(isEn?'Preview':'Aperçu')+(first?' — '+escapeHtml(snakeName(first)):'')+' · '+per+(isEn?' cards per letter sheet':' cartes par feuille Lettre')+'</div>'+
+    (first ? '<div style="background:var(--bg-panel-2);border-radius:10px;padding:10px;overflow:hidden;"><div style="width:max-content;margin:0 auto;zoom:'+Math.min(1, 280/((QRC_SIZES[P.size]||QRC_SIZES.m).w*96)).toFixed(3)+';">'+qrcCardHtml(first, isEn)+'</div></div>' : '');
+}
+// Choisir la photo d'un animal pour sa carte
+function openQrcPhotoPicker(id){
+  const isEn = currentLang==='en';
+  const s = savedSnakes.find(x=>x.id===id); const box = document.getElementById('qrcards-body');
+  if(!s || !box) return;
+  const list = (s.photos||[]).filter(p=>p && photoSrc(p)).slice().reverse();
+  const cur = qrcPhotoChoice[id] || '';
+  const tile = (val, inner, on)=>'<button type="button" onclick="setQrcPhoto(\''+id+'\', \''+val+'\')" style="padding:0;border:'+(on?'3px solid var(--gold)':'1px solid var(--line)')+';border-radius:10px;background:var(--bg-panel-2);aspect-ratio:1;overflow:hidden;cursor:pointer;color:var(--ink);font-size:14px;">'+inner+'</button>';
+  box.innerHTML = '<button type="button" class="sc-btn" style="font-size:16px;padding:10px 12px;margin-bottom:10px;" onclick="renderQrCardsModal()">← '+(isEn?'Back':'Retour')+'</button>'+
+    '<p style="font-size:15px;margin:0 0 10px;"><b>'+escapeHtml(snakeName(s))+'</b> — '+(isEn?'photo for its QR card':'photo pour sa carte QR')+'</p>'+
+    '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">'+
+      tile('', isEn?'Same as My reptiles (latest)':'Comme Mes reptiles (la plus récente)', !cur)+
+      tile('none', isEn?'No photo':'Aucune photo', cur==='none')+
+      list.map(p=>tile(escapeHtml(String(p.id)), '<img src="'+escapeHtml(photoSrc(p))+'" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"/>', cur===p.id)).join('')+
+    '</div>'+
+    (list.length ? '' : '<p style="font-size:14px;color:var(--ink-dim);">'+(isEn?'This animal has no photo yet.':'Cet animal n\'a pas encore de photo.')+'</p>');
+}
+function setQrcPhoto(id, val){
+  if(!val) delete qrcPhotoChoice[id]; else qrcPhotoChoice[id] = val;
+  saveQrcPhotoChoice(); renderQrCardsModal();
+}
+function qrCardsToggle(id, on){ if(on) qrCardsSel.add(id); else qrCardsSel.delete(id); renderQrCardsModal(); }
+function qrCardsAll(on){ qrCardsVisible().forEach(s=>{ if(on) qrCardsSel.add(s.id); else qrCardsSel.delete(s.id); }); renderQrCardsModal(); }
+function printQrCardsSelection(){
+  const isEn = currentLang==='en';
+  const list = qrCardsCandidates().filter(s=>qrCardsSel.has(s.id)).sort((a,b)=>snakeName(a).localeCompare(snakeName(b)));
+  if(!list.length){ showToast(isEn?'Check at least one animal.':'Coche au moins un animal.', 'error'); return; }
+  printQrCards(list); // v6.28 — mise en page choisie
+}
+// v6.27 — impression d'une liste quelconque d'animaux (rack entier OU sélection de l'écran « Cartes QR »).
+// Le nom du rack et la case viennent de chaque animal (avant : du rack imprimé).
+function printTubLabelsFor(list, title){
+  const isEn = currentLang==='en';
+  if(!list || !list.length) return;
   savedSnakes.forEach(ensureSnakeMeta);
   const withQr = !!labelFieldsPrefs.qr;
   const cards = list.map(s=>{
     const lines = tubLabelLines(s);
-    const slot = (s.placement.row && s.placement.tub) ? (isEn?'Row ':'Rangée ')+s.placement.row+' · '+(isEn?'Tub ':'Bac ')+s.placement.tub : '';
+    const rack = (s.placement && s.placement.mode==='rack') ? getRack(s.placement.rackId) : null;
+    const slot = (rack && s.placement.row && s.placement.tub) ? (isEn?'Row ':'Rangée ')+s.placement.row+' · '+(isEn?'Tub ':'Bac ')+s.placement.tub : '';
     return '<div class="lb">'+
       (withQr ? qrLogoHtml(buildQrData(s), 110, '__l()') : '')+
       (labelFieldsPrefs.name ? '<h1>'+escapeHtml(snakeName(s))+'</h1>' : '')+
@@ -16988,7 +17274,7 @@ function printRackTubLabels(rackId){
   const win = window.open('', '_blank');
   if(!win){ alert(isEn ? 'Allow pop-ups to print the labels.' : 'Autorise les fenêtres pop-up pour imprimer les étiquettes.'); return; }
   win.document.write(
-    '<html><head><title>'+(isEn?'Tub labels — ':'Étiquettes de bacs — ')+escapeHtml(rack.name)+'</title><style>'+
+    '<html><head><title>'+escapeHtml(title||'LOCUS')+'</title><style>'+
     'body{font-family:Arial,sans-serif;margin:12px;}'+
     '.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}'+
     '.lb{border:1px dashed #999;border-radius:8px;padding:10px;text-align:center;break-inside:avoid;page-break-inside:avoid;}'+
@@ -36688,6 +36974,7 @@ function applySimpleMode(){
     h += item('🛡️','Valeur et assurance','Value and insurance',"showTab('valeur')");
     h += item('📜','Permis','Permits',"showTab('reglement')");
   }
+  h += item('🏷️', 'Cartes QR à imprimer', 'QR cards to print', 'openQrCardsModal()'); // v6.27
   h += item('🔠', 'Taille du texte : '+textSizeLabel(false)+' (changer)', 'Text size: '+textSizeLabel(true)+' (change)', 'openTextSizeModal()'); // v6.22
   h += item('🏠', 'Ouvrir l\'app sur : '+startTabLabel(false)+' (changer)', 'Open the app on: '+startTabLabel(true)+' (change)', 'openStartTabModal()'); // v6.15
   h += item('🧭', on?'Affichage : mode simple (changer)':'Affichage : tout (changer)', on?'Display: simple mode (change)':'Display: everything (change)', 'openSimpleModeModal()');
@@ -40080,8 +40367,12 @@ function routeToScannedSnake(attempt){
   }
   if(!attempt){
     setTimeout(()=>routeToScannedSnake(1), 1800);
+  } else if(!currentUser){
+    // v6.29 — filet de sécurité (le script du <head> fait déjà le tri) : jamais de page d'animal pour un inconnu
+    if(attempt<3){ setTimeout(()=>routeToScannedSnake(attempt+1), 1500); return; }
+    location.replace('https://www.locusscales.com/');
   } else {
-    showToast('🔍 '+(currentLang==='en'?'Reptile not found in this account — make sure you\'re logged in.':'Reptile introuvable dans ce compte — vérifie que tu es bien connecté.'), 'warning');
+    showToast('🔍 '+(currentLang==='en'?'This QR belongs to another LOCUS account, or the reptile is not in yours.':'Ce QR appartient à un autre compte LOCUS, ou ce reptile n\'est pas dans le tien.'), 'warning');
   }
 }
 routeToScannedSnake();
