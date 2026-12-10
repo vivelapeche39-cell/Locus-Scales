@@ -2445,7 +2445,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.34';
+const APP_VERSION = '2026.09.01.6.36';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5835,6 +5835,24 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.36', date:'2026-12-10',
+    title:{ fr:'🖼️ Cartes QR : photo d\'un côté, logo de l\'autre', en:'🖼️ QR cards: photo on one side, logo on the other' },
+    changes:{
+      fr:[ '🖼️ Ton logo peut aller sur le côté gauche ou droit de la carte, comme la photo : photo seule, logo seul, ou les deux (ex. photo à gauche, logo à droite).',
+           '🌫️ « En fond » place maintenant ton logo en pâle dans la zone où la photo n\'est pas.',
+           'Réservé aux paliers payants après la bêta, comme le logo.' ],
+      en:[ '🖼️ Your logo can go on the left or right side of the card, like the photo: photo only, logo only, or both (e.g. photo on the left, logo on the right).',
+           '🌫️ « Background » now puts your logo, faded, in the area where the photo isn\'t.',
+           'Reserved for paid plans after the beta, like the logo.' ]
+    }
+  },
+  { version:'6.35', date:'2026-12-10',
+    title:{ fr:'🖼️ Cartes QR : ton logo en fond', en:'🖼️ QR cards: your logo as background' },
+    changes:{
+      fr:[ '🖼️ Ton logo peut maintenant aller en fond de la carte, en pâle derrière le texte, quand la photo n\'est pas déjà en fond. Réservé aux paliers payants après la bêta, comme le logo.' ],
+      en:[ '🖼️ Your logo can now go in the card background, faded behind the text, when the photo is not already the background. Reserved for paid plans after the beta, like the logo.' ]
+    }
+  },
   { version:'6.34', date:'2026-12-10',
     title:{ fr:'🏢 Cartes QR : nom de ta compagnie', en:'🏢 QR cards: your company name' },
     changes:{
@@ -17336,18 +17354,22 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   // v6.31 — position du texte (horizontal / vertical) au choix
   const tH = (P.textH && P.textH!=='auto') ? P.textH : ((P.qrPos==='top'||P.qrPos==='bottom') ? 'center' : 'left');
   const tV = ({top:'flex-start', bottom:'flex-end'})[P.textV] || 'safe center';
-  const T = '<div style="flex:1;align-self:stretch;min-width:0;display:flex;flex-direction:column;justify-content:'+tV+';text-align:'+tH+';align-items:'+({left:'flex-start',center:'center',right:'flex-end'})[tH]+';color:'+txtColor+';overflow:hidden;">'+
+  let T = '<div style="position:relative;flex:1;align-self:stretch;min-width:0;display:flex;flex-direction:column;justify-content:'+tV+';text-align:'+tH+';align-items:'+({left:'flex-start',center:'center',right:'flex-end'})[tH]+';color:'+txtColor+';overflow:hidden;">'+
     ((P.logoPos==='name' && hasAccess('qrcBreederLogo') && safeImageSrc(qrcLogo())) ? '<img src="'+escapeHtml(safeImageSrc(qrcLogo()))+'" alt="" style="max-height:'+(Z.name*1.6).toFixed(1)+'pt;max-width:60%;object-fit:contain;flex-shrink:0;margin-bottom:2pt;"/>' : '')+
-    (P.f.name ? '<div style="color:'+nameCol+';font-weight:bold;font-size:'+Z.name+'pt;line-height:1.1;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(snakeName(s))+'</div>' : '')+
+    (P.f.name ? '<div style="color:'+nameCol+';font-weight:bold;font-size:__NAMESZ__pt;line-height:1.1;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(snakeName(s))+'</div>' : '')+
     lines.map(l=>'<div style="font-size:'+Z.line+'pt;line-height:1.25;flex-shrink:0;color:'+subColor+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(l)+'</div>').join('')+'</div>';
   const vert = (P.qrPos==='top'||P.qrPos==='bottom');
   const frac = {s:.26,m:.36,l:.46}[P.photoSize] || .36, gap = 0.08;
+  // v6.36 — logo sur un côté (comme la photo) ou en fond dans la zone sans photo
+  const logoSrc0 = (P.logoPos && P.logoPos!=='off' && hasAccess('qrcBreederLogo')) ? safeImageSrc(qrcLogo()) : '';
+  const logoSide = (logoSrc0 && (P.logoPos==='left' || P.logoPos==='right')) ? P.logoPos : '';
+  const lwIn = Math.round(Z.w*0.22*100)/100;
   const side = !!(src && (P.photo==='left' || P.photo==='right')), topP = !!(src && P.photo==='top');
   // Espace réel laissé au QR + texte (le QR rapetisse au besoin pour que le texte reste visible)
   const bIn = ((({none:0, thin:1.5, thick:4})[P.border] ?? 1.5)*2)/96 + 0.03; // v6.31 — la bordure prend de la place
-  const availW = Z.w - 2*pad - bIn - (side ? Z.w*frac + gap : 0), availH = Z.h - 2*pad - bIn - compIn - (topP ? Z.h*frac + gap : 0);
+  const availW = Z.w - 2*pad - bIn - (side ? Z.w*frac + gap : 0) - (logoSide ? lwIn + gap : 0), availH = Z.h - 2*pad - bIn - compIn - (topP ? Z.h*frac + gap : 0);
   // v6.31 — le logo dans un coin ne cache plus le texte : on lui garde sa place dans la zone QR + texte
-  const hasLogo = !!(P.logoPos && P.logoPos!=='off' && P.logoPos!=='name' && hasAccess('qrcBreederLogo') && safeImageSrc(qrcLogo()));
+  const hasLogo = !!(P.logoPos && ['tl','tr','bl','br'].includes(P.logoPos) && hasAccess('qrcBreederLogo') && safeImageSrc(qrcLogo()));
   const lgIn = ({s:.35,m:.45,l:.6})[P.size] || .45;
   let mPad = '', mPadIn = 0;
   if(hasLogo){
@@ -17365,7 +17387,15 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   if(opt.measure) return qIn;
   if(opt.qIn) qIn = Math.min(qIn, opt.qIn);
   const Q = qrcQrBox(s, qIn, P.qrBg==='clear');
-  const M = '<div style="flex:1;min-width:0;min-height:0;box-sizing:border-box;'+mPad+'display:flex;flex-direction:'+(vert?'column':'row')+';align-items:'+(vert?'stretch':'center')+';gap:0.08in;">'+((P.qrPos==='left'||P.qrPos==='top') ? Q+T : T+Q)+'</div>';
+  // v6.36 — un nom long rapetisse (jusqu'à 65 %) au lieu d'être coupé par « … »
+  const txtW = Math.max(0.5, (vert ? availW : availW - qIn - gap) - 0.04);
+  const nmLen = Math.max(1, snakeName(s).length);
+  const nameSz = Math.round(Math.max(Z.name*0.65, Math.min(Z.name, txtW*72/(0.6*nmLen)))*10)/10;
+  T = T.replace('__NAMESZ__', String(nameSz));
+  const zoneWm = (P.logoPos==='bg' && logoSrc0 && !bg) ? '<img src="'+escapeHtml(logoSrc0)+'" alt="" style="position:absolute;left:5%;top:5%;width:90%;height:90%;object-fit:contain;opacity:0.13;"/>' : '';
+  const M0 = '<div style="position:relative;flex:1;min-width:0;min-height:0;box-sizing:border-box;'+mPad+'display:flex;flex-direction:'+(vert?'column':'row')+';align-items:'+(vert?'stretch':'center')+';gap:0.08in;">'+zoneWm+((P.qrPos==='left'||P.qrPos==='top') ? Q+T : T+Q)+'</div>';
+  const Limg = logoSide ? '<img src="'+escapeHtml(logoSrc0)+'" alt="" style="width:'+lwIn+'in;height:100%;object-fit:contain;flex-shrink:0;"/>' : '';
+  const M = logoSide ? '<div style="flex:1;min-width:0;min-height:0;display:flex;flex-direction:row;gap:0.08in;align-items:stretch;">'+(logoSide==='left' ? Limg+M0 : M0+Limg)+'</div>' : M0;
   let inner, outerDir = 'row';
   if(src && (P.photo==='left' || P.photo==='right')){
     const pw = (Z.w*frac).toFixed(2);
@@ -17379,7 +17409,8 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   const corner = { tl:'top:0.06in;left:0.06in;', tr:'top:0.06in;right:0.06in;', bl:'bottom:0.06in;left:0.06in;', br:'bottom:0.06in;right:0.06in;' }[P.logoPos];
   const logoHtml = (logo && corner) ? '<img src="'+escapeHtml(logo)+'" alt="" style="position:absolute;'+corner+'max-width:'+lgIn+'in;max-height:'+lgIn+'in;object-fit:contain;z-index:3;"/>' : '';
   const locusHtml = P.f.locus ? '<div style="position:absolute;bottom:0.03in;'+(P.logoPos==='br'?'left':'right')+':0.08in;font-size:5.5pt;color:'+(bg?'#e8dfcc':(CC.dark?'#bbbbbb':'#888888'))+';z-index:3;font-family:Arial,sans-serif;">locusscales.com</div>' : '';
-  const bgHtml = bg ? '<img src="'+escapeHtml(src)+'" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(0.5);z-index:0;"/>' : '';
+  // v6.35 — logo en fond (filigrane pâle) quand la photo n'est pas déjà en fond
+  const bgHtml = (bg ? '<img src="'+escapeHtml(src)+'" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(0.5);z-index:0;"/>' : '');
   // v6.31 — bordure au choix (aucune / fine / épaisse, couleur, coins) et lignes de coupe séparées
   const bCol = ({gray:'#9a9a9a', black:'#111', gold:'#b8903a', green:'#3f7d4e'})[P.borderColor] || '#9a9a9a';
   const bW = ({none:0, thin:1.5, thick:4})[P.border]; const bwPx = bW==null ? 1.5 : bW;
@@ -17452,9 +17483,9 @@ async function downloadQrCardsPdf(){
     await Promise.all([...fd.querySelectorAll('img')].map(im=>im.complete ? 0 : new Promise(r=>{ im.onload = im.onerror = r; })));
     // html2canvas ne gère pas object-fit (photo étirée) : la copie utilise un fond « cover »
     fd.querySelectorAll('img').forEach(im=>{
-      if(!/object-fit:\s*cover/.test(im.getAttribute('style')||'')) return;
-      const d = fd.createElement('div'); d.setAttribute('style', (im.getAttribute('style')||'').replace(/object-fit:\s*cover;?/,''));
-      d.style.backgroundImage = 'url("'+im.src.replace(/"/g,'%22')+'")'; d.style.backgroundSize = 'cover'; d.style.backgroundPosition = 'center';
+      const st = im.getAttribute('style')||''; const m = st.match(/object-fit:\s*(cover|contain)/); if(!m) return;
+      const d = fd.createElement('div'); d.setAttribute('style', st.replace(/object-fit:\s*(cover|contain);?/,''));
+      d.style.backgroundImage = 'url("'+im.src.replace(/"/g,'%22')+'")'; d.style.backgroundSize = m[1]; d.style.backgroundPosition = 'center'; d.style.backgroundRepeat = 'no-repeat';
       im.replaceWith(d);
     });
     const pdf = new window.jspdf.jsPDF({ unit:'in', format:'letter', orientation:'portrait' });
@@ -17547,7 +17578,7 @@ function qrcLayoutHtml(isEn){
             '<button type="button" class="sc-btn" style="font-size:15px;padding:10px 12px;" onclick="pickQrcLogo()">'+(lg?(isEn?'Change':'Changer'):(isEn?'Add my logo':'Ajouter mon logo'))+'</button>'+
             (lg ? '<button type="button" class="sc-btn" style="font-size:15px;padding:10px 12px;" onclick="removeQrcLogo()">'+(isEn?'Remove':'Retirer')+'</button>' : '')+
           '</div>'+
-          (lg ? sel('logoPos', isEn?'Logo position':'Position du logo', [['off', isEn?'Hidden':'Caché'], ['tl', isEn?'Top left corner':'Coin haut gauche'], ['tr', isEn?'Top right corner':'Coin haut droite'], ['bl', isEn?'Bottom left corner':'Coin bas gauche'], ['br', isEn?'Bottom right corner':'Coin bas droite'], ['name', isEn?'Above the name':'Au-dessus du nom']]) : ''))+
+          (lg ? sel('logoPos', isEn?'Logo position':'Position du logo', [['off', isEn?'Hidden':'Caché'], ['tl', isEn?'Top left corner':'Coin haut gauche'], ['tr', isEn?'Top right corner':'Coin haut droite'], ['bl', isEn?'Bottom left corner':'Coin bas gauche'], ['br', isEn?'Bottom right corner':'Coin bas droite'], ['name', isEn?'Above the name':'Au-dessus du nom'], ['left', isEn?'Left side (like the photo)':'Côté gauche (comme la photo)'], ['right', isEn?'Right side (like the photo)':'Côté droit (comme la photo)'], ['bg', isEn?'Background, where the photo is not (faded)':'En fond, là où la photo n\'est pas (pâle)']]) : ''))+
       '</div>';
     })()+
     (warn ? '<p style="font-size:13px;color:var(--gold);margin:6px 0;">⚠ '+warn+'</p>' : '')+
