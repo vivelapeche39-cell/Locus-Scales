@@ -2445,7 +2445,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.36';
+const APP_VERSION = '2026.09.01.6.37';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5835,6 +5835,15 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.37', date:'2026-12-10',
+    title:{ fr:'📐 Cartes QR : la carte s\'adapte toute seule', en:'📐 QR cards: the card adapts by itself' },
+    changes:{
+      fr:[ '📐 Quand tout ne rentre pas, la carte s\'ajuste : le QR passe à côté du texte, la photo du haut rapetisse, puis le texte rapetisse un peu (jusqu\'à 70 %).',
+           '⚠ Si le texte n\'entre toujours pas, l\'écran nomme les cartes concernées et propose quoi changer.' ],
+      en:[ '📐 When everything doesn\'t fit, the card adjusts: the QR moves next to the text, the top photo gets smaller, then the text gets a little smaller (down to 70%).',
+           '⚠ If the text still doesn\'t fit, the screen names those cards and suggests what to change.' ]
+    }
+  },
   { version:'6.36', date:'2026-12-10',
     title:{ fr:'🖼️ Cartes QR : photo d\'un côté, logo de l\'autre', en:'🖼️ QR cards: photo on one side, logo on the other' },
     changes:{
@@ -17357,17 +17366,18 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   let T = '<div style="position:relative;flex:1;align-self:stretch;min-width:0;display:flex;flex-direction:column;justify-content:'+tV+';text-align:'+tH+';align-items:'+({left:'flex-start',center:'center',right:'flex-end'})[tH]+';color:'+txtColor+';overflow:hidden;">'+
     ((P.logoPos==='name' && hasAccess('qrcBreederLogo') && safeImageSrc(qrcLogo())) ? '<img src="'+escapeHtml(safeImageSrc(qrcLogo()))+'" alt="" style="max-height:'+(Z.name*1.6).toFixed(1)+'pt;max-width:60%;object-fit:contain;flex-shrink:0;margin-bottom:2pt;"/>' : '')+
     (P.f.name ? '<div style="color:'+nameCol+';font-weight:bold;font-size:__NAMESZ__pt;line-height:1.1;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(snakeName(s))+'</div>' : '')+
-    lines.map(l=>'<div style="font-size:'+Z.line+'pt;line-height:1.25;flex-shrink:0;color:'+subColor+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(l)+'</div>').join('')+'</div>';
-  const vert = (P.qrPos==='top'||P.qrPos==='bottom');
-  const frac = {s:.26,m:.36,l:.46}[P.photoSize] || .36, gap = 0.08;
+    lines.map(l=>'<div style="font-size:__LINESZ__pt;line-height:1.25;flex-shrink:0;color:'+subColor+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(l)+'</div>').join('')+'</div>';
+  let vert = (P.qrPos==='top'||P.qrPos==='bottom');
+  let frac = {s:.26,m:.36,l:.46}[P.photoSize] || .36; const gap = 0.08;
   // v6.36 — logo sur un côté (comme la photo) ou en fond dans la zone sans photo
   const logoSrc0 = (P.logoPos && P.logoPos!=='off' && hasAccess('qrcBreederLogo')) ? safeImageSrc(qrcLogo()) : '';
   const logoSide = (logoSrc0 && (P.logoPos==='left' || P.logoPos==='right')) ? P.logoPos : '';
-  const lwIn = Math.round(Z.w*0.22*100)/100;
+  let lwIn = Math.round(Z.w*0.22*100)/100;
   const side = !!(src && (P.photo==='left' || P.photo==='right')), topP = !!(src && P.photo==='top');
   // Espace réel laissé au QR + texte (le QR rapetisse au besoin pour que le texte reste visible)
   const bIn = ((({none:0, thin:1.5, thick:4})[P.border] ?? 1.5)*2)/96 + 0.03; // v6.31 — la bordure prend de la place
-  const availW = Z.w - 2*pad - bIn - (side ? Z.w*frac + gap : 0) - (logoSide ? lwIn + gap : 0), availH = Z.h - 2*pad - bIn - compIn - (topP ? Z.h*frac + gap : 0);
+  const baseH = Z.h - 2*pad - bIn - compIn;
+  let availW = Z.w - 2*pad - bIn - (side ? Z.w*frac + gap : 0) - (logoSide ? lwIn + gap : 0), availH = baseH - (topP ? Z.h*frac + gap : 0);
   // v6.31 — le logo dans un coin ne cache plus le texte : on lui garde sa place dans la zone QR + texte
   const hasLogo = !!(P.logoPos && ['tl','tr','bl','br'].includes(P.logoPos) && hasAccess('qrcBreederLogo') && safeImageSrc(qrcLogo()));
   const lgIn = ({s:.35,m:.45,l:.6})[P.size] || .45;
@@ -17380,9 +17390,35 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   }
   // Hauteur du texte (en po) : le QR rapetisse pour que toutes les lignes restent lisibles
   const nameLogoIn = (P.logoPos==='name' && hasAccess('qrcBreederLogo') && safeImageSrc(qrcLogo())) ? Z.name*1.6/72 + 0.03 : 0;
-  const textIn = nameLogoIn + (P.f.name ? Z.name*1.15/72 : 0) + lines.length*Z.line*1.3/72;
+  let textIn = nameLogoIn + (P.f.name ? Z.name*1.15/72 : 0) + lines.length*Z.line*1.3/72;
+  // v6.37 — la carte s'adapte quand tout ne rentre pas (demande d'Alex), dans cet ordre :
+  // 1) QR en dessous/au-dessus → à côté du texte ; 2) photo du haut plus petite ; 3) texte plus petit (jusqu'à 70 %).
+  const minQ = 0.6;
+  let fontScale = 1;
+  if(vert && availH - mPadIn - textIn - gap < minQ && availW*0.55 >= minQ && availH - mPadIn >= minQ) vert = false;
+  const needH = ()=> mPadIn + textIn + (vert ? gap + minQ : 0);
+  if(topP && availH < needH()){
+    frac = Math.max(0.18, (baseH - gap - needH())/Z.h);
+    availH = baseH - (Z.h*frac + gap);
+  }
+  if(availH < needH()){
+    const room = availH - mPadIn - (vert ? gap + minQ : 0);
+    fontScale = Math.max(0.7, Math.min(1, room / Math.max(0.01, textIn)));
+    textIn = textIn*fontScale;
+  }
+  // largeur : photo ou logo de côté plus étroits, sinon QR sous le texte (si la hauteur le permet)
+  const maxLen = Math.max(1, ...lines.map(l=>String(l).length));
+  const needTW = maxLen*0.52*Z.line*fontScale/72;
+  const estQ = ()=> Math.max(minQ, Math.min(Z.qr[P.qrSize]||Z.qr.m, availH - mPadIn, availW*0.55, availW - gap - needTW));
+  const textW = ()=> vert ? availW : availW - estQ() - gap;
+  if(textW() < needTW && side){ const nf = Math.max(0.2, frac - (needTW - textW())/Z.w); availW += Z.w*(frac-nf); frac = nf; }
+  if(textW() < needTW && logoSide){ const nl = Math.max(Z.w*0.12, lwIn - (needTW - textW())); availW += lwIn - nl; lwIn = Math.round(nl*100)/100; }
+  if(textW() < needTW && !vert && availH - mPadIn - textIn - gap >= minQ) vert = true;
+  const textFits = availH + 0.02 >= needH() && textW() + 0.08 >= needTW;
+  if(opt.check) return textFits;
+  T = T.replace(/__LINESZ__/g, String(Math.round(Z.line*fontScale*10)/10));
   let qIn = Z.qr[P.qrSize]||Z.qr.m;
-  qIn = vert ? Math.min(qIn, availH - mPadIn - textIn - gap, availW) : Math.min(qIn, availH - mPadIn, availW*0.55);
+  qIn = vert ? Math.min(qIn, availH - mPadIn - textIn - gap, availW) : Math.min(qIn, availH - mPadIn, availW*0.55, Math.max(minQ, availW - gap - needTW)); // v6.37 — le QR laisse la largeur au texte
   qIn = Math.max(0.45, Math.round(qIn*100)/100);
   if(opt.measure) return qIn;
   if(opt.qIn) qIn = Math.min(qIn, opt.qIn);
@@ -17390,7 +17426,7 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   // v6.36 — un nom long rapetisse (jusqu'à 65 %) au lieu d'être coupé par « … »
   const txtW = Math.max(0.5, (vert ? availW : availW - qIn - gap) - 0.04);
   const nmLen = Math.max(1, snakeName(s).length);
-  const nameSz = Math.round(Math.max(Z.name*0.65, Math.min(Z.name, txtW*72/(0.6*nmLen)))*10)/10;
+  const nameSz = Math.round(Math.max(Z.name*0.65*fontScale, Math.min(Z.name*fontScale, txtW*72/(0.6*nmLen)))*10)/10;
   T = T.replace('__NAMESZ__', String(nameSz));
   const zoneWm = (P.logoPos==='bg' && logoSrc0 && !bg) ? '<img src="'+escapeHtml(logoSrc0)+'" alt="" style="position:absolute;left:5%;top:5%;width:90%;height:90%;object-fit:contain;opacity:0.13;"/>' : '';
   const M0 = '<div style="position:relative;flex:1;min-width:0;min-height:0;box-sizing:border-box;'+mPad+'display:flex;flex-direction:'+(vert?'column':'row')+';align-items:'+(vert?'stretch':'center')+';gap:0.08in;">'+zoneWm+((P.qrPos==='left'||P.qrPos==='top') ? Q+T : T+Q)+'</div>';
@@ -17582,6 +17618,10 @@ function qrcLayoutHtml(isEn){
       '</div>';
     })()+
     (warn ? '<p style="font-size:13px;color:var(--gold);margin:6px 0;">⚠ '+warn+'</p>' : '')+
+    (function(){ // v6.37 — cartes où tout le texte n'entre pas, même après l'ajustement automatique
+      const bad = qrCardsCandidates().filter(x=>qrCardsSel.has(x.id) && !qrcCardHtml(x, isEn, {check:true})).map(x=>snakeName(x));
+      return bad.length ? '<p style="font-size:13.5px;color:var(--rust);margin:6px 0;line-height:1.45;">⚠ '+(isEn?'Not all the text fits on: ':'Tout le texte n\'entre pas sur : ')+escapeHtml(bad.slice(0,5).join(', '))+(bad.length>5?'…':'')+'. '+(isEn?'Uncheck a line, use a smaller photo or a bigger card.':'Décoche une ligne, prends une photo plus petite ou une carte plus grande.')+'</p>' : '';
+    })()+
     '<div style="font-size:13px;color:var(--ink-dim);margin:8px 0 4px;">'+(isEn?'Preview':'Aperçu')+(first?' — '+escapeHtml(snakeName(first)):'')+' · '+per+(isEn?' cards per letter sheet':' cartes par feuille Lettre')+'</div>'+
     (first ? '<div style="background:var(--bg-panel-2);border-radius:10px;padding:10px;overflow:hidden;"><div style="width:max-content;margin:0 auto;zoom:'+Math.min(1, 280/((QRC_SIZES[P.size]||QRC_SIZES.m).w*96)).toFixed(3)+';">'+qrcCardHtml(first, isEn, {qIn:qrcUniformQ(qrCardsCandidates().filter(x=>qrCardsSel.has(x.id)).concat([first]), isEn)})+'</div></div>' : '');
 }
