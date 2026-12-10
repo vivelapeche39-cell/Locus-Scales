@@ -2445,7 +2445,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.30';
+const APP_VERSION = '2026.09.01.6.33';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5835,6 +5835,47 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.33', date:'2026-12-10',
+    title:{ fr:'☁️ Cartes QR : sur tous tes appareils + PDF', en:'☁️ QR cards: on all your devices + PDF' },
+    changes:{
+      fr:[ '☁️ Tes réglages de cartes QR, tes mises en page, les textes et photos choisis par animal et ton logo se synchronisent automatiquement entre ton PC et ton cellulaire (quand tu es connecté).',
+           '📄 Nouveau bouton « Télécharger en PDF » : les feuilles prêtes à imprimer plus tard ou à envoyer à un imprimeur. « Imprimer maintenant » reste là.',
+           'Gratuit (le logo reste réservé aux paliers payants après la bêta).' ],
+      en:[ '☁️ Your QR card settings, layouts, per-animal texts and photos, and your logo now sync automatically between your computer and your phone (when logged in).',
+           '📄 New « Download PDF » button: sheets ready to print later or send to a print shop. « Print now » is still there.',
+           'Free (the logo stays reserved for paid plans after the beta).' ]
+    }
+  },
+  { version:'6.32', date:'2026-12-10',
+    title:{ fr:'🎨 Cartes QR encore plus personnalisables', en:'🎨 Even more customizable QR cards' },
+    changes:{
+      fr:[ '📏 Le QR a maintenant la même grosseur sur toutes les cartes d\'une feuille.',
+           '🎨 Fond de la carte (blanc, crème, noir ou ta couleur), couleur du nom (or, vert, noir ou ta couleur) et police (simple, moderne, élégante, manuscrite).',
+           '✏️ Une ligne de texte libre, la même pour toutes les cartes ou différente pour un animal (touche ✏️ ou sa photo à côté de son nom).',
+           '🔵 Bande de couleur selon le sexe (bleu, rose, gris), en haut ou à gauche, pour reconnaître les bacs d\'un coup d\'œil.',
+           '💾 Enregistre tes mises en page (ex. « Rack », « Show », « Vente ») et change d\'un toucher.',
+           'Gratuit.' ],
+      en:[ '📏 The QR is now the same size on every card of a sheet.',
+           '🎨 Card background (white, cream, black or your color), name color (gold, green, black or your color) and font (simple, modern, elegant, handwritten).',
+           '✏️ A free text line, the same on every card or different for one animal (tap ✏️ or its photo next to its name).',
+           '🔵 Color band by sex (blue, pink, gray), at the top or on the left, to spot tubs at a glance.',
+           '💾 Save your layouts (e.g. « Rack », « Show », « Sale ») and switch with one tap.',
+           'Free.' ]
+    }
+  },
+  { version:'6.31', date:'2026-12-10',
+    title:{ fr:'✂️ Cartes QR : bordures, coupe et texte', en:'✂️ QR cards: borders, cutting and text' },
+    changes:{
+      fr:[ '🖼️ Ton logo dans un coin ne cache plus le nom : la carte lui garde sa place.',
+           '↔️ Place le texte où tu veux : à gauche, centré ou à droite, en haut, au milieu ou en bas.',
+           '🔲 Bordure au choix : aucune, fine ou épaisse, en gris, noir, or ou vert, coins arrondis ou carrés.',
+           '✂️ Plus d\'espace entre les cartes (petit, moyen, grand) et lignes de coupe en pointillé, à activer ou non, pour couper droit.' ],
+      en:[ '🖼️ Your logo in a corner no longer hides the name: the card keeps room for it.',
+           '↔️ Put the text where you want: left, centered or right, top, middle or bottom.',
+           '🔲 Border of your choice: none, thin or thick, in gray, black, gold or green, rounded or square corners.',
+           '✂️ More space between cards (small, medium, large) and dotted cut lines, on or off, to cut straight.' ]
+    }
+  },
   { version:'6.30', date:'2026-12-10',
     title:{ fr:'🖼️ Cartes QR : ton logo et ton site web', en:'🖼️ QR cards: your logo and website' },
     changes:{
@@ -17088,12 +17129,14 @@ function renderQrCardsModal(){
         return '<label style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:16px;">'+
           '<input type="checkbox" style="width:24px;height:24px;flex-shrink:0;accent-color:var(--sage);"'+(qrCardsSel.has(s.id)?' checked':'')+' onchange="qrCardsToggle(\''+s.id+'\', this.checked)"/>'+
           '<span style="flex:1;"><b>'+escapeHtml(snakeName(s))+'</b><br><span style="font-size:13px;color:var(--ink-dim);">'+escapeHtml(speciesDisplayLabel(s.species||'ball_python'))+(where?' — '+escapeHtml(where):'')+'</span></span>'+
-          (qrcPrefs.photo!=='off' ? (function(){ const src = qrcPhotoFor(s); return '<button type="button" onclick="event.preventDefault();event.stopPropagation();openQrcPhotoPicker(\''+s.id+'\')" aria-label="'+(isEn?'Choose the photo':'Choisir la photo')+'" style="width:48px;height:48px;flex-shrink:0;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg-panel-2);color:var(--ink-dim);font-size:11px;cursor:pointer;">'+(src?'<img src="'+escapeHtml(src)+'" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"/>':(isEn?'No photo':'Aucune'))+'</button>'; })() : '')+
+          (true ? (function(){ const src = qrcPrefs.photo!=='off' ? qrcPhotoFor(s) : null; if(qrcPrefs.photo==='off') return '<button type="button" onclick="event.preventDefault();event.stopPropagation();openQrcPhotoPicker(\''+s.id+'\')" aria-label="'+(isEn?'Edit this card':'Modifier cette carte')+'" style="width:48px;height:48px;flex-shrink:0;border:1px solid var(--line);border-radius:8px;background:var(--bg-panel-2);font-size:20px;cursor:pointer;">✏️</button>'; return '<button type="button" onclick="event.preventDefault();event.stopPropagation();openQrcPhotoPicker(\''+s.id+'\')" aria-label="'+(isEn?'Choose the photo':'Choisir la photo')+'" style="width:48px;height:48px;flex-shrink:0;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg-panel-2);color:var(--ink-dim);font-size:11px;cursor:pointer;">'+(src?'<img src="'+escapeHtml(src)+'" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"/>':(isEn?'No photo':'Aucune'))+'</button>'; })() : '')+
         '</label>';
       }).join('') : '<p style="font-size:15px;color:var(--ink-dim);">'+(isEn?'No animal here.':'Aucun animal ici.')+'</p>')+
     '</div>'+
     '<details id="qrc-layout" style="margin-bottom:10px;"'+(window.__qrcOpen?' open':'')+' ontoggle="window.__qrcOpen=this.open"><summary style="font-size:16px;cursor:pointer;padding:8px 0;">🎨 '+(isEn?'Card layout and content':'Mise en page et contenu de la carte')+'</summary>'+qrcLayoutHtml(isEn)+'</details>'+
-    '<button type="button" class="save-btn" style="width:100%;font-size:18px;padding:14px;"'+(nSel?'':' disabled')+' onclick="printQrCardsSelection()">🖨️ '+(isEn?'Print / save as PDF':'Imprimer / enregistrer en PDF')+' ('+nSel+')</button>'+
+    '<button type="button" class="save-btn" style="width:100%;font-size:18px;padding:14px;"'+(nSel?'':' disabled')+' onclick="printQrCardsSelection()">🖨️ '+(isEn?'Print now':'Imprimer maintenant')+' ('+nSel+')</button>'+
+    '<button type="button" id="qrc-pdf-btn" class="sc-btn" style="width:100%;font-size:17px;padding:13px;margin-top:8px;"'+(nSel?'':' disabled')+' onclick="downloadQrCardsPdf()">📄 '+(isEn?'Download PDF':'Télécharger en PDF')+'</button>'+
+    '<p style="font-size:12.5px;color:var(--ink-dim);margin:6px 0 0;line-height:1.5;">☁️ '+(isEn?'Your card settings, layouts and logo follow you on all your devices when you are logged in.':'Tes réglages de cartes, tes mises en page et ton logo te suivent sur tous tes appareils quand tu es connecté.')+'</p>'+
     '<p style="font-size:13px;color:var(--ink-dim);margin:8px 0 0;line-height:1.5;">'+(isEn?'On iPhone: in the print screen, tap Share (or pinch the preview) to save the PDF.':'Sur iPhone : dans l\'écran d\'impression, touche Partager (ou écarte l\'aperçu avec deux doigts) pour enregistrer le PDF.')+'</p>';
 }
 // v6.28 — mise en page des cartes QR (demande d'Alex, gratuit) : 3 grosseurs, photo (gauche/droite/haut/fond,
@@ -17108,6 +17151,7 @@ var QRC_FIELDS = [
   { key:'birthDate', fr:'Date de naissance', en:'Birth date' }, { key:'parents', fr:'Parents', en:'Parents' },
   { key:'weight', fr:'Dernier poids', en:'Last weight' }, { key:'slot', fr:'Rack, rangée et bac', en:'Rack, row and tub' },
   { key:'website', fr:'Mon site web', en:'My website' }, { key:'locus', fr:'locusscales.com', en:'locusscales.com' }, // v6.30
+  { key:'freeText', fr:'Ligne de texte libre', en:'Free text line' }, // v6.32
 ];
 // v6.30 — logo de l'éleveur (paliers payants après la bêta) : image réduite, gardée dans ce téléphone
 var QRC_LOGO_KEY = 'locus_qrcard_logo_v1';
@@ -17128,25 +17172,99 @@ function pickQrcLogo(){
       const max = 400, k = Math.min(1, max/Math.max(img.width, img.height));
       const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width*k)); c.height = Math.max(1, Math.round(img.height*k));
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      try{ localStorage.setItem(QRC_LOGO_KEY, c.toDataURL('image/png')); if(qrcPrefs.logoPos==='off'){ qrcPrefs.logoPos='tr'; saveQrcPrefs(); } renderQrCardsModal(); }
+      try{ const du = c.toDataURL('image/png'); localStorage.setItem(QRC_LOGO_KEY, du); if(qrcPrefs.logoPos==='off'){ qrcPrefs.logoPos='tr'; saveQrcPrefs(); } renderQrCardsModal(); qrcUploadLogo(du); }
       catch(e){ showToast(isEn?'Image too big for this phone. Try a smaller one.':'Image trop lourde pour ce téléphone. Essaie une plus petite.', 'error'); }
     }; img.onerror = ()=>showToast(isEn?'This file is not an image.':'Ce fichier n\'est pas une image.', 'error'); img.src = rd.result; };
     rd.readAsDataURL(f);
   };
   inp.click();
 }
-function removeQrcLogo(){ try{ localStorage.removeItem(QRC_LOGO_KEY); }catch(e){} renderQrCardsModal(); }
+function removeQrcLogo(){ try{ localStorage.removeItem(QRC_LOGO_KEY); }catch(e){} qrcRemoveLogoRemote(); renderQrCardsModal(); }
 function setQrcWebsite(v){ qrcPrefs.website = String(v||'').trim().slice(0,80); saveQrcPrefs(); }
+// v6.32 — fond, couleur du nom, police, pastille selon le sexe, texte libre (global ou par animal), modèles (gratuit)
+var QRC_TEXT_KEY = 'locus_qrcard_text_v1', QRC_TPL_KEY = 'locus_qrcard_templates_v1';
+var QRC_FONTS = { simple:'Arial,Helvetica,sans-serif', modern:"'Avenir Next','Segoe UI',Helvetica,sans-serif", elegant:"Georgia,'Times New Roman',serif", hand:"'Noteworthy','Marker Felt','Segoe Print','Comic Sans MS',cursive" };
+function qrcSafeColor(c, d){ return /^#[0-9a-fA-F]{6}$/.test(String(c||'')) ? c : d; }
+function qrcCardColors(){
+  const P = qrcPrefs;
+  const bgc = ({ white:'#ffffff', cream:'#f6efe0', black:'#151515', custom:qrcSafeColor(P.cardBgCustom,'#f3ead8') })[P.cardBg] || '#ffffff';
+  const hex = bgc.replace('#',''), lum = (parseInt(hex.substr(0,2),16)*299 + parseInt(hex.substr(2,2),16)*587 + parseInt(hex.substr(4,2),16)*114)/1000;
+  const dark = lum < 128;
+  const name = ({ black:'#111111', gold:'#b8903a', green:'#3f7d4e', custom:qrcSafeColor(P.nameColorCustom,'#b8903a') })[P.nameColor] || (dark ? '#ffffff' : '#111111');
+  return { bg:bgc, dark:dark, text:dark?'#ffffff':'#111111', sub:dark?'#dddddd':'#444444', name:name };
+}
+function loadQrcTexts(){ try{ return JSON.parse(localStorage.getItem(QRC_TEXT_KEY)||'{}')||{}; }catch(e){ return {}; } }
+var qrcTexts = loadQrcTexts();
+function qrcFreeTextFor(s){ const t = (qrcTexts[s.id]!=null && qrcTexts[s.id]!=='') ? qrcTexts[s.id] : (qrcPrefs.freeText||''); return String(t).slice(0,60); }
+function setQrcFreeText(v){ qrcPrefs.freeText = String(v||'').slice(0,60); saveQrcPrefs(); renderQrCardsModal(); }
+function setQrcAnimalText(id, v){ v = String(v||'').slice(0,60); if(v) qrcTexts[id] = v; else delete qrcTexts[id]; try{ localStorage.setItem(QRC_TEXT_KEY, JSON.stringify(qrcTexts)); }catch(e){} qrcTouch(); }
+function loadQrcTemplates(){ try{ const a = JSON.parse(localStorage.getItem(QRC_TPL_KEY)||'[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function saveQrcTemplate(){
+  const isEn = currentLang==='en'; const inp = document.getElementById('qrc-tpl-name');
+  const name = String(inp && inp.value || '').trim().slice(0,30);
+  if(!name){ showToast(isEn?'Give the layout a name.':'Donne un nom à la mise en page.', 'error'); return; }
+  const list = loadQrcTemplates().filter(t=>t.name!==name);
+  const copy = JSON.parse(JSON.stringify(qrcPrefs)); delete copy.website;
+  list.unshift({ name:name, prefs:copy });
+  try{ localStorage.setItem(QRC_TPL_KEY, JSON.stringify(list.slice(0,6))); }catch(e){} qrcTouch();
+  showToast((isEn?'Layout saved: ':'Mise en page enregistrée : ')+name, 'success'); renderQrCardsModal();
+}
+function applyQrcTemplate(i){
+  const t = loadQrcTemplates()[i]; if(!t) return;
+  const keepSite = qrcPrefs.website;
+  qrcPrefs = Object.assign(loadQrcPrefs(), t.prefs); qrcPrefs.f = Object.assign({}, loadQrcPrefs().f, t.prefs.f||{}); qrcPrefs.website = keepSite;
+  saveQrcPrefs(); renderQrCardsModal();
+}
+function deleteQrcTemplate(i){ const l = loadQrcTemplates(); l.splice(i,1); try{ localStorage.setItem(QRC_TPL_KEY, JSON.stringify(l)); }catch(e){} qrcTouch(); renderQrCardsModal(); }
+function setQrcColor(k, v){ qrcPrefs[k] = qrcSafeColor(v, qrcPrefs[k]); saveQrcPrefs(); renderQrCardsModal(); }
+// v6.33 — synchro automatique des cartes QR entre appareils (choix d'Alex) : colonne app_state.qr_cards
+// (réglages, mises en page, textes et photos par animal) + logo dans le stockage du compte (reptile-photos/<uid>/qrcard-logo.png).
+var QRC_LOGO_URL_KEY = 'locus_qrcard_logo_url_v1';
+function qrcSyncPayload(){
+  let url = ''; try{ url = localStorage.getItem(QRC_LOGO_URL_KEY)||''; }catch(e){}
+  return { v:1, prefs:qrcPrefs, templates:loadQrcTemplates(), texts:qrcTexts, photos:qrcPhotoChoice, logoUrl:url || null };
+}
+function qrcTouch(){ try{ if(typeof mirrorSnakesRemote==='function') mirrorSnakesRemote(); }catch(e){} }
+function qrcApplyRemote(q){
+  if(!q || typeof q!=='object') return;
+  try{
+    if(q.prefs && typeof q.prefs==='object'){ localStorage.setItem(QRC_KEY, JSON.stringify(q.prefs)); qrcPrefs = loadQrcPrefs(); }
+    if(Array.isArray(q.templates)) localStorage.setItem(QRC_TPL_KEY, JSON.stringify(q.templates.slice(0,6)));
+    if(q.texts && typeof q.texts==='object'){ localStorage.setItem(QRC_TEXT_KEY, JSON.stringify(q.texts)); qrcTexts = loadQrcTexts(); }
+    if(q.photos && typeof q.photos==='object'){ localStorage.setItem(QRC_PHOTO_KEY, JSON.stringify(q.photos)); qrcPhotoChoice = loadQrcPhotoChoice(); }
+    const cur = localStorage.getItem(QRC_LOGO_URL_KEY)||'';
+    if(!q.logoUrl){ if(cur){ localStorage.removeItem(QRC_LOGO_URL_KEY); localStorage.removeItem(QRC_LOGO_KEY); } }
+    else if(q.logoUrl!==cur && /^https:\/\//.test(q.logoUrl)){
+      fetch(q.logoUrl).then(r=>r.ok?r.blob():null).then(b=>{ if(!b) return; const rd = new FileReader(); rd.onload = ()=>{ try{ localStorage.setItem(QRC_LOGO_KEY, rd.result); localStorage.setItem(QRC_LOGO_URL_KEY, q.logoUrl); if(document.getElementById('qrcards-body')) renderQrCardsModal(); }catch(e){} }; rd.readAsDataURL(b); }).catch(()=>{});
+    }
+  }catch(e){ console.warn('LOCUS: cartes QR — synchro reçue illisible', e); }
+}
+async function qrcUploadLogo(dataUrl){
+  if(!sb || !currentUser) return;
+  try{
+    const blob = await (await fetch(dataUrl)).blob();
+    const path = currentUser.id+'/qrcard-logo.png';
+    const { error } = await sb.storage.from('reptile-photos').upload(path, blob, { contentType:'image/png', upsert:true });
+    if(error){ console.warn('LOCUS: logo non envoyé', error); return; }
+    const { data } = sb.storage.from('reptile-photos').getPublicUrl(path);
+    if(data && data.publicUrl){ localStorage.setItem(QRC_LOGO_URL_KEY, data.publicUrl+'?v='+Date.now()); qrcTouch(); }
+  }catch(e){ console.warn('LOCUS: logo non envoyé', e); }
+}
+async function qrcRemoveLogoRemote(){
+  try{ localStorage.removeItem(QRC_LOGO_URL_KEY); }catch(e){}
+  if(sb && currentUser){ try{ await sb.storage.from('reptile-photos').remove([currentUser.id+'/qrcard-logo.png']); }catch(e){} }
+  qrcTouch();
+}
 function loadQrcPrefs(){
-  const d = { size:'m', photo:'left', photoSize:'m', qrPos:'right', qrBg:'white', qrSize:'m', logoPos:'off', website:'', f:{ name:true, id:true, sex:true, genetics:true, species:false, birthDate:true, parents:false, weight:false, slot:false, website:true, locus:true } };
+  const d = { size:'m', photo:'left', photoSize:'m', qrPos:'right', qrBg:'white', qrSize:'m', logoPos:'off', website:'', textH:'auto', textV:'middle', border:'thin', borderColor:'gray', corners:'round', gap:'m', cutLines:'off', cardBg:'white', cardBgCustom:'#f3ead8', nameColor:'auto', nameColorCustom:'#b8903a', font:'simple', sexBand:'off', freeText:'', f:{ name:true, id:true, sex:true, genetics:true, species:false, birthDate:true, parents:false, weight:false, slot:false, website:true, locus:true, freeText:true } };
   try{ const r = JSON.parse(localStorage.getItem(QRC_KEY)||'null'); if(r){ Object.assign(d, r); d.f = Object.assign({}, d.f, r.f||{}); } }catch(e){}
   return d;
 }
 var qrcPrefs = loadQrcPrefs();
-function saveQrcPrefs(){ try{ localStorage.setItem(QRC_KEY, JSON.stringify(qrcPrefs)); }catch(e){} }
+function saveQrcPrefs(){ try{ localStorage.setItem(QRC_KEY, JSON.stringify(qrcPrefs)); }catch(e){} qrcTouch(); }
 function loadQrcPhotoChoice(){ try{ return JSON.parse(localStorage.getItem(QRC_PHOTO_KEY)||'{}')||{}; }catch(e){ return {}; } }
 var qrcPhotoChoice = loadQrcPhotoChoice();
-function saveQrcPhotoChoice(){ try{ localStorage.setItem(QRC_PHOTO_KEY, JSON.stringify(qrcPhotoChoice)); }catch(e){} }
+function saveQrcPhotoChoice(){ try{ localStorage.setItem(QRC_PHOTO_KEY, JSON.stringify(qrcPhotoChoice)); }catch(e){} qrcTouch(); }
 // Photo de la carte : par défaut la même que Mes reptiles (la plus récente) ; sinon celle choisie, ou aucune.
 function qrcPhotoFor(s){
   const ch = qrcPhotoChoice[s.id];
@@ -17166,7 +17284,7 @@ function qrcSvg(text, transparent){
 function qrcQrBox(s, inch, transparent){
   const logo = location.origin + location.pathname.replace(/[^/]*$/, '') + 'icons/icon-192.png';
   const lp = (inch*0.22).toFixed(3);
-  return '<div style="position:relative;width:'+inch+'in;height:'+inch+'in;flex-shrink:0;">'+qrcSvg(buildQrData(s), transparent)+
+  return '<div style="position:relative;width:'+inch+'in;height:'+inch+'in;flex-shrink:0;align-self:center;">'+qrcSvg(buildQrData(s), transparent)+
     '<img src="'+logo+'" alt="" style="position:absolute;left:50%;top:50%;width:'+lp+'in;height:'+lp+'in;transform:translate(-50%,-50%);border:0.03in solid #fff;border-radius:0.05in;background:#fff;"/></div>';
 }
 function qrcLines(s, isEn){
@@ -17183,30 +17301,51 @@ function qrcLines(s, isEn){
     out.push((sire?snakeName(sire):'?')+' × '+(dam?snakeName(dam):'?'));
   }
   if(f.weight && s.health && s.health.weights && s.health.weights.length){ const w = [...s.health.weights].sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0]; out.push(fmtWeight(w.value)); }
+  if(f.freeText && qrcFreeTextFor(s)) out.push(qrcFreeTextFor(s)); // v6.32
   if(f.website && qrcWebsite()) out.push('🌐 '+qrcWebsite());
   if(f.slot && s.placement && s.placement.mode==='rack'){ const r = getRack(s.placement.rackId); if(r) out.push(r.name+(s.placement.row&&s.placement.tub?' · '+(isEn?'R':'R')+s.placement.row+' '+(isEn?'T':'B')+s.placement.tub:'')); }
   return out;
 }
-function qrcCardHtml(s, isEn){
+function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulement la taille naturelle du QR ; opt.qIn : taille imposée (pareille pour toutes les cartes)
+  opt = opt || {};
   const P = qrcPrefs, Z = QRC_SIZES[P.size] || QRC_SIZES.m, pad = 0.1;
   const src = P.photo==='off' ? null : qrcPhotoFor(s);
   const bg = !!(src && P.photo==='bg');
-  const txtColor = bg ? '#fff' : '#111', subColor = bg ? '#f1e9d8' : '#444';
+  const CC = qrcCardColors();
+  const txtColor = bg ? '#fff' : CC.text, subColor = bg ? '#f1e9d8' : CC.sub, nameCol = bg ? (P.nameColor==='auto' ? '#fff' : CC.name) : CC.name;
   const lines = qrcLines(s, isEn);
-  const T = '<div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:safe center;'+((P.qrPos==='top'||P.qrPos==='bottom')?'text-align:center;align-items:center;':'')+'color:'+txtColor+';overflow:hidden;">'+
-    ((P.logoPos==='name' && hasAccess('qrcBreederLogo') && safeImageSrc(qrcLogo())) ? '<img src="'+escapeHtml(safeImageSrc(qrcLogo()))+'" alt="" style="max-height:'+(Z.name*1.6).toFixed(1)+'pt;max-width:60%;object-fit:contain;flex-shrink:0;margin-bottom:2pt;align-self:'+((P.qrPos==='top'||P.qrPos==='bottom')?'center':'flex-start')+';"/>' : '')+
-    (P.f.name ? '<div style="font-weight:bold;font-size:'+Z.name+'pt;line-height:1.1;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(snakeName(s))+'</div>' : '')+
+  // v6.31 — position du texte (horizontal / vertical) au choix
+  const tH = (P.textH && P.textH!=='auto') ? P.textH : ((P.qrPos==='top'||P.qrPos==='bottom') ? 'center' : 'left');
+  const tV = ({top:'flex-start', bottom:'flex-end'})[P.textV] || 'safe center';
+  const T = '<div style="flex:1;align-self:stretch;min-width:0;display:flex;flex-direction:column;justify-content:'+tV+';text-align:'+tH+';align-items:'+({left:'flex-start',center:'center',right:'flex-end'})[tH]+';color:'+txtColor+';overflow:hidden;">'+
+    ((P.logoPos==='name' && hasAccess('qrcBreederLogo') && safeImageSrc(qrcLogo())) ? '<img src="'+escapeHtml(safeImageSrc(qrcLogo()))+'" alt="" style="max-height:'+(Z.name*1.6).toFixed(1)+'pt;max-width:60%;object-fit:contain;flex-shrink:0;margin-bottom:2pt;"/>' : '')+
+    (P.f.name ? '<div style="color:'+nameCol+';font-weight:bold;font-size:'+Z.name+'pt;line-height:1.1;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(snakeName(s))+'</div>' : '')+
     lines.map(l=>'<div style="font-size:'+Z.line+'pt;line-height:1.25;flex-shrink:0;color:'+subColor+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(l)+'</div>').join('')+'</div>';
   const vert = (P.qrPos==='top'||P.qrPos==='bottom');
   const frac = {s:.26,m:.36,l:.46}[P.photoSize] || .36, gap = 0.08;
   const side = !!(src && (P.photo==='left' || P.photo==='right')), topP = !!(src && P.photo==='top');
   // Espace réel laissé au QR + texte (le QR rapetisse au besoin pour que le texte reste visible)
-  const availW = Z.w - 2*pad - (side ? Z.w*frac + gap : 0), availH = Z.h - 2*pad - (topP ? Z.h*frac + gap : 0);
+  const bIn = ((({none:0, thin:1.5, thick:4})[P.border] ?? 1.5)*2)/96 + 0.03; // v6.31 — la bordure prend de la place
+  const availW = Z.w - 2*pad - bIn - (side ? Z.w*frac + gap : 0), availH = Z.h - 2*pad - bIn - (topP ? Z.h*frac + gap : 0);
+  // v6.31 — le logo dans un coin ne cache plus le texte : on lui garde sa place dans la zone QR + texte
+  const hasLogo = !!(P.logoPos && P.logoPos!=='off' && P.logoPos!=='name' && hasAccess('qrcBreederLogo') && safeImageSrc(qrcLogo()));
+  const lgIn = ({s:.35,m:.45,l:.6})[P.size] || .45;
+  let mPad = '', mPadIn = 0;
+  if(hasLogo){
+    const lv = P.logoPos.charAt(0), lh = P.logoPos.charAt(1); // t/b, l/r
+    const overPhoto = (side && ((P.photo==='left' && lh==='l') || (P.photo==='right' && lh==='r'))) || (topP && lv==='t');
+    if(!overPhoto){ mPadIn = lgIn-0.02; mPad = (lv==='t' ? 'padding-top:' : 'padding-bottom:')+mPadIn.toFixed(2)+'in;'; }
+  }
+  // Hauteur du texte (en po) : le QR rapetisse pour que toutes les lignes restent lisibles
+  const nameLogoIn = (P.logoPos==='name' && hasAccess('qrcBreederLogo') && safeImageSrc(qrcLogo())) ? Z.name*1.6/72 + 0.03 : 0;
+  const textIn = nameLogoIn + (P.f.name ? Z.name*1.15/72 : 0) + lines.length*Z.line*1.3/72;
   let qIn = Z.qr[P.qrSize]||Z.qr.m;
-  qIn = vert ? Math.min(qIn, availH*0.55, availW) : Math.min(qIn, availH, availW*0.55);
+  qIn = vert ? Math.min(qIn, availH - mPadIn - textIn - gap, availW) : Math.min(qIn, availH - mPadIn, availW*0.55);
   qIn = Math.max(0.45, Math.round(qIn*100)/100);
+  if(opt.measure) return qIn;
+  if(opt.qIn) qIn = Math.min(qIn, opt.qIn);
   const Q = qrcQrBox(s, qIn, P.qrBg==='clear');
-  const M = '<div style="flex:1;min-width:0;min-height:0;display:flex;flex-direction:'+(vert?'column':'row')+';align-items:center;gap:0.08in;">'+((P.qrPos==='left'||P.qrPos==='top') ? Q+T : T+Q)+'</div>';
+  const M = '<div style="flex:1;min-width:0;min-height:0;box-sizing:border-box;'+mPad+'display:flex;flex-direction:'+(vert?'column':'row')+';align-items:'+(vert?'stretch':'center')+';gap:0.08in;">'+((P.qrPos==='left'||P.qrPos==='top') ? Q+T : T+Q)+'</div>';
   let inner, outerDir = 'row';
   if(src && (P.photo==='left' || P.photo==='right')){
     const pw = (Z.w*frac).toFixed(2);
@@ -17217,16 +17356,29 @@ function qrcCardHtml(s, isEn){
     inner = '<img src="'+escapeHtml(src)+'" alt="" style="width:100%;height:'+ph+'in;object-fit:cover;border-radius:0.06in;flex-shrink:0;"/>'+M;
   } else inner = M;
   const logo = (P.logoPos && P.logoPos!=='off' && hasAccess('qrcBreederLogo')) ? safeImageSrc(qrcLogo()) : '';
-  const lgIn = ({s:.35,m:.45,l:.6})[P.size] || .45;
   const corner = { tl:'top:0.06in;left:0.06in;', tr:'top:0.06in;right:0.06in;', bl:'bottom:0.06in;left:0.06in;', br:'bottom:0.06in;right:0.06in;' }[P.logoPos];
   const logoHtml = (logo && corner) ? '<img src="'+escapeHtml(logo)+'" alt="" style="position:absolute;'+corner+'max-width:'+lgIn+'in;max-height:'+lgIn+'in;object-fit:contain;z-index:3;"/>' : '';
-  const locusHtml = P.f.locus ? '<div style="position:absolute;bottom:0.03in;'+(P.logoPos==='br'?'left':'right')+':0.08in;font-size:5.5pt;color:'+(bg?'#e8dfcc':'#888')+';z-index:3;font-family:Arial,sans-serif;">locusscales.com</div>' : '';
+  const locusHtml = P.f.locus ? '<div style="position:absolute;bottom:0.03in;'+(P.logoPos==='br'?'left':'right')+':0.08in;font-size:5.5pt;color:'+(bg?'#e8dfcc':(CC.dark?'#bbbbbb':'#888888'))+';z-index:3;font-family:Arial,sans-serif;">locusscales.com</div>' : '';
   const bgHtml = bg ? '<img src="'+escapeHtml(src)+'" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(0.5);z-index:0;"/>' : '';
-  return '<div class="qrc" style="position:relative;overflow:hidden;width:'+Z.w+'in;height:'+Z.h+'in;box-sizing:border-box;border:1px dashed #999;border-radius:0.08in;background:#fff;font-family:Arial,sans-serif;">'+bgHtml+
+  // v6.31 — bordure au choix (aucune / fine / épaisse, couleur, coins) et lignes de coupe séparées
+  const bCol = ({gray:'#9a9a9a', black:'#111', gold:'#b8903a', green:'#3f7d4e'})[P.borderColor] || '#9a9a9a';
+  const bW = ({none:0, thin:1.5, thick:4})[P.border]; const bwPx = bW==null ? 1.5 : bW;
+  const rad = P.corners==='square' ? '0' : '0.1in';
+  const cut = '';
+  const sexCol = s.sex==='male' ? '#4a8fd6' : s.sex==='female' ? '#e07aa6' : '#9a9a9a';
+  const band = P.sexBand==='top' ? '<div style="position:absolute;left:0;right:0;top:0;height:0.07in;background:'+sexCol+';z-index:4;"></div>' : P.sexBand==='left' ? '<div style="position:absolute;left:0;top:0;bottom:0;width:0.07in;background:'+sexCol+';z-index:4;"></div>' : '';
+  return '<div class="qrc" style="position:relative;overflow:hidden;width:'+Z.w+'in;height:'+Z.h+'in;box-sizing:border-box;border:'+(bwPx?bwPx+'px solid '+bCol:'none')+';border-radius:'+rad+';'+cut+'background:'+CC.bg+';font-family:'+(QRC_FONTS[P.font]||QRC_FONTS.simple)+';">'+bgHtml+band+
     '<div style="position:relative;z-index:1;width:100%;height:100%;box-sizing:border-box;padding:'+pad+'in;display:flex;flex-direction:'+outerDir+';gap:0.08in;align-items:stretch;">'+inner+'</div>'+logoHtml+locusHtml+'</div>';
 }
+// v6.31 — à l'impression : lignes de coupe = cadre carré en pointillé au milieu de l'espace entre les cartes
+function qrcPrintCell(html){
+  const g = QRC_GAPS[qrcPrefs.gap] || QRC_GAPS.m;
+  if(qrcPrefs.cutLines!=='on') return html;
+  return '<div class="qrc-cell" style="padding:'+(g/2).toFixed(3)+'in;border:1px dashed #b5b5b5;margin:0 -1px -1px 0;break-inside:avoid;page-break-inside:avoid;">'+html+'</div>';
+}
+var QRC_GAPS = { s:0.08, m:0.25, l:0.5 }; // v6.31 — espace entre les cartes (po)
 function qrcPerPage(){
-  const Z = QRC_SIZES[qrcPrefs.size] || QRC_SIZES.m, W = 7.9, H = 10.4, g = 0.08;
+  const Z = QRC_SIZES[qrcPrefs.size] || QRC_SIZES.m, W = 7.9, H = 10.4, g = QRC_GAPS[qrcPrefs.gap] || QRC_GAPS.m;
   return Math.max(1, Math.floor((W+g)/(Z.w+g))) * Math.max(1, Math.floor((H+g)/(Z.h+g)));
 }
 function qrcWarning(isEn){
@@ -17235,6 +17387,65 @@ function qrcWarning(isEn){
   if(P.size==='s' && P.photo!=='off' && P.photo!=='bg' && P.photoSize!=='s') return isEn?'Small card with a big photo: everything gets cramped. Test one card before printing a batch.':'Petite carte avec une grosse photo : tout devient serré. Teste une carte avant d\'imprimer un lot.';
   return '';
 }
+// v6.33 — Télécharger en PDF (choix d'Alex) : feuilles Lettre faites dans l'app (html2canvas + jsPDF chargés au besoin, Internet requis)
+function qrcLoadScript(src, test){
+  if(test()) return Promise.resolve(true);
+  return new Promise(res=>{ const sc = document.createElement('script'); sc.src = src; sc.onload = ()=>res(!!test()); sc.onerror = ()=>res(false); document.head.appendChild(sc); });
+}
+async function downloadQrCardsPdf(){
+  const isEn = currentLang==='en';
+  const list = qrCardsCandidates().filter(s=>qrCardsSel.has(s.id)).sort((a,b)=>snakeName(a).localeCompare(snakeName(b)));
+  if(!list.length){ showToast(isEn?'Check at least one animal.':'Coche au moins un animal.', 'error'); return; }
+  const btn = document.getElementById('qrc-pdf-btn'); if(btn){ btn.disabled = true; btn.textContent = '⏳ '+(isEn?'Making the PDF…':'Création du PDF…'); }
+  const done = ()=>{ if(btn){ btn.disabled = false; btn.textContent = '📄 '+(isEn?'Download PDF':'Télécharger en PDF'); } };
+  const ok1 = true; // html2canvas est chargé dans le cadre isolé
+  const ok2 = await qrcLoadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', ()=>!!(window.jspdf && window.jspdf.jsPDF));
+  if(!ok1 || !ok2){ done(); showToast(isEn?'No Internet connection: use « Print » instead (you can save as PDF from there).':'Pas de connexion Internet : utilise « Imprimer » (tu peux enregistrer en PDF à partir de là).', 'error'); return; }
+  const Z = QRC_SIZES[qrcPrefs.size] || QRC_SIZES.m, g = QRC_GAPS[qrcPrefs.gap] || QRC_GAPS.m, cut = qrcPrefs.cutLines==='on';
+  const W = 7.9, H = 10.4, cw = cut ? Z.w+g : Z.w, ch = cut ? Z.h+g : Z.h, gg = cut ? 0 : g;
+  const cols = Math.max(1, Math.floor((W+gg)/(cw+gg))), rows = Math.max(1, Math.floor((H+gg)/(ch+gg))), per = cols*rows;
+  const q = qrcUniformQ(list, isEn);
+  // Rendu dans un cadre isolé : le zoom CSS de l'app (body) fausse html2canvas (mots espacés) — le cadre n'en hérite pas
+  const fr = document.createElement('iframe');
+  fr.setAttribute('aria-hidden','true');
+  fr.style.cssText = 'position:fixed;left:-12000px;top:0;width:900px;height:1200px;border:0;visibility:hidden;';
+  document.body.appendChild(fr);
+  try{
+    const pages = [];
+    for(let p=0; p*per<list.length; p++) pages.push(list.slice(p*per, (p+1)*per));
+    const fd = fr.contentDocument;
+    fd.open();
+    fd.write('<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#fff;}</style></head><body>'+
+      pages.map(ch=>'<div class="pg" style="width:8.5in;height:11in;box-sizing:border-box;padding:0.3in;background:#fff;overflow:hidden;"><div style="display:flex;flex-wrap:wrap;gap:'+gg+'in;align-content:flex-start;width:'+W+'in;">'+
+        ch.map(s=>qrcPrintCell(qrcCardHtml(s, isEn, {qIn:q}))).join('')+'</div></div>').join('')+'</body></html>');
+    fd.close();
+    const fw = fr.contentWindow;
+    await new Promise(r=>{ const sc = fd.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/html2canvas-pro@1.5.8/dist/html2canvas-pro.min.js'; sc.onload = r; sc.onerror = r; fd.head.appendChild(sc); });
+    if(!fw.html2canvas) throw new Error('html2canvas');
+    await Promise.all([...fd.querySelectorAll('img')].map(im=>im.complete ? 0 : new Promise(r=>{ im.onload = im.onerror = r; })));
+    // html2canvas ne gère pas object-fit (photo étirée) : la copie utilise un fond « cover »
+    fd.querySelectorAll('img').forEach(im=>{
+      if(!/object-fit:\s*cover/.test(im.getAttribute('style')||'')) return;
+      const d = fd.createElement('div'); d.setAttribute('style', (im.getAttribute('style')||'').replace(/object-fit:\s*cover;?/,''));
+      d.style.backgroundImage = 'url("'+im.src.replace(/"/g,'%22')+'")'; d.style.backgroundSize = 'cover'; d.style.backgroundPosition = 'center';
+      im.replaceWith(d);
+    });
+    const pdf = new window.jspdf.jsPDF({ unit:'in', format:'letter', orientation:'portrait' });
+    const els = [...fd.querySelectorAll('.pg')];
+    for(let k=0; k<els.length; k++){
+      const canvas = await fw.html2canvas(els[k], { scale:2.5, useCORS:true, backgroundColor:'#ffffff', logging:false });
+      if(k>0) pdf.addPage('letter', 'portrait');
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 8.5, 11);
+    }
+    pdf.save((isEn?'LOCUS-QR-cards':'LOCUS-cartes-QR')+'.pdf');
+    showToast('📄 '+(isEn?'PDF downloaded.':'PDF téléchargé.'), 'success');
+  }catch(e){
+    console.warn('LOCUS: PDF des cartes', e);
+    showToast(isEn?'The PDF could not be made. Use « Print now » instead.':'Le PDF n\'a pas pu être créé. Utilise « Imprimer maintenant ».', 'error');
+  }finally{ fr.remove(); done(); }
+}
+// v6.32 — même grosseur de QR sur toutes les cartes : la plus petite dont une carte a besoin
+function qrcUniformQ(list, isEn){ let q = Infinity; list.forEach(s=>{ const v = qrcCardHtml(s, isEn, {measure:true}); if(v < q) q = v; }); return isFinite(q) ? q : null; }
 function printQrCards(list){
   const isEn = currentLang==='en';
   if(!list.length) return;
@@ -17242,8 +17453,8 @@ function printQrCards(list){
   if(!win){ showToast(isEn?'Allow pop-ups to print.':'Autorise les fenêtres surgissantes pour imprimer.', 'error'); return; }
   win.document.write('<html><head><meta charset="utf-8"><title>'+(isEn?'LOCUS — QR cards':'LOCUS — Cartes QR')+'</title><style>'+
     '@page{size:letter;margin:0.3in;}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;}'+
-    '.grid{display:flex;flex-wrap:wrap;gap:0.08in;align-content:flex-start;}.qrc{break-inside:avoid;page-break-inside:avoid;}'+
-    '@media screen{body{margin:0.3in;}}</style></head><body><div class="grid">'+list.map(s=>qrcCardHtml(s, isEn)).join('')+'</div>'+
+    '.grid{display:flex;flex-wrap:wrap;gap:'+(qrcPrefs.cutLines==='on'?'0':(QRC_GAPS[qrcPrefs.gap]||QRC_GAPS.m)+'in')+';align-content:flex-start;}.qrc{break-inside:avoid;page-break-inside:avoid;}'+
+    '@media screen{body{margin:0.3in;}}</style></head><body><div class="grid">'+(function(){ const q = qrcUniformQ(list, isEn); return list.map(s=>qrcPrintCell(qrcCardHtml(s, isEn, {qIn:q}))).join(''); })()+'</div>'+
     '<script>window.addEventListener("load",function(){setTimeout(function(){window.print();},300);});<\/script></body></html>');
   win.document.close();
 }
@@ -17263,13 +17474,39 @@ function qrcLayoutHtml(isEn){
       sel('qrBg', isEn?'QR background':'Fond du QR', [['white', isEn?'White':'Blanc'], ['clear', isEn?'Transparent':'Transparent']])+
       sel('photo', isEn?'Photo':'Photo', [['off', isEn?'No photo':'Sans photo'], ['left', isEn?'Left':'À gauche'], ['right', isEn?'Right':'À droite'], ['top', isEn?'Top':'En haut'], ['bg', isEn?'Background':'En fond']])+
       sel('photoSize', isEn?'Photo size':'Grosseur de la photo', S3)+
+      sel('textH', isEn?'Text: left / right':'Texte : gauche / droite', [['auto', isEn?'Automatic':'Automatique'], ['left', isEn?'Left':'À gauche'], ['center', isEn?'Centered':'Centré'], ['right', isEn?'Right':'À droite']])+
+      sel('textV', isEn?'Text: up / down':'Texte : haut / bas', [['top', isEn?'Top':'En haut'], ['middle', isEn?'Middle':'Au milieu'], ['bottom', isEn?'Bottom':'En bas']])+
+      sel('border', isEn?'Card border':'Bordure de la carte', [['none', isEn?'None':'Aucune'], ['thin', isEn?'Thin':'Fine'], ['thick', isEn?'Thick':'Épaisse']])+
+      sel('borderColor', isEn?'Border color':'Couleur de la bordure', [['gray', isEn?'Gray':'Gris'], ['black', isEn?'Black':'Noir'], ['gold', isEn?'Gold':'Or'], ['green', isEn?'Green':'Vert']])+
+      sel('corners', isEn?'Corners':'Coins', [['round', isEn?'Rounded':'Arrondis'], ['square', isEn?'Square':'Carrés']])+
+      sel('gap', isEn?'Space between cards':'Espace entre les cartes', [['s', isEn?'Small':'Petit'], ['m', isEn?'Medium':'Moyen'], ['l', isEn?'Large':'Grand']])+
+      sel('cutLines', isEn?'Cut lines':'Lignes de coupe', [['off', isEn?'No':'Non'], ['on', isEn?'Yes (dotted, around each card)':'Oui (pointillé autour de chaque carte)']])+
+      sel('cardBg', isEn?'Card background':'Fond de la carte', [['white', isEn?'White':'Blanc'], ['cream', isEn?'Cream':'Crème'], ['black', isEn?'Black':'Noir'], ['custom', isEn?'My color':'Ma couleur']])+
+      sel('nameColor', isEn?'Name color':'Couleur du nom', [['auto', isEn?'Automatic':'Automatique'], ['black', isEn?'Black':'Noir'], ['gold', isEn?'Gold':'Or'], ['green', isEn?'Green':'Vert'], ['custom', isEn?'My color':'Ma couleur']])+
+      sel('font', isEn?'Font':'Police', [['simple', isEn?'Simple':'Simple'], ['modern', isEn?'Modern':'Moderne'], ['elegant', isEn?'Elegant':'Élégante'], ['hand', isEn?'Handwritten':'Manuscrite']])+
+      sel('sexBand', isEn?'Color band by sex':'Bande de couleur selon le sexe', [['off', isEn?'No':'Non'], ['top', isEn?'At the top':'En haut'], ['left', isEn?'On the left':'À gauche']])+
     '</div>'+
+    ((P.cardBg==='custom' || P.nameColor==='custom') ? '<div style="display:flex;gap:16px;flex-wrap:wrap;margin:4px 0 8px;">'+
+      (P.cardBg==='custom' ? '<label style="display:flex;align-items:center;gap:8px;font-size:14px;">'+(isEn?'Background color':'Couleur du fond')+' <input type="color" value="'+escapeHtml(qrcSafeColor(P.cardBgCustom,'#f3ead8'))+'" onchange="setQrcColor(\'cardBgCustom\', this.value)" style="width:48px;height:36px;"/></label>' : '')+
+      (P.nameColor==='custom' ? '<label style="display:flex;align-items:center;gap:8px;font-size:14px;">'+(isEn?'Name color':'Couleur du nom')+' <input type="color" value="'+escapeHtml(qrcSafeColor(P.nameColorCustom,'#b8903a'))+'" onchange="setQrcColor(\'nameColorCustom\', this.value)" style="width:48px;height:36px;"/></label>' : '')+
+    '</div>' : '')+
+    (P.sexBand!=='off' ? '<p style="font-size:12.5px;color:var(--ink-dim);margin:0 0 6px;">'+(isEn?'Blue = male, pink = female, gray = unsexed.':'Bleu = mâle, rose = femelle, gris = non sexé.')+'</p>' : '')+
     '<div style="font-size:13px;color:var(--ink-dim);margin:4px 0;">'+(isEn?'On the card:':'Sur la carte :')+'</div>'+
     '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;">'+
       QRC_FIELDS.map(f=>'<label style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:15px;"><input type="checkbox" style="width:22px;height:22px;" '+(P.f[f.key]?'checked':'')+' onchange="setQrcField(\''+f.key+'\', this.checked)"/><span>'+(isEn?f.en:f.fr)+'</span></label>').join('')+
     '</div>'+
     '<label style="display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--ink-dim);margin:8px 0;">🌐 '+(isEn?'My website (shown if « My website » is checked)':'Mon site web (affiché si « Mon site web » est coché)')+
       '<input type="url" value="'+escapeHtml(P.website||qrcWebsite())+'" placeholder="monsite.com" onchange="setQrcWebsite(this.value);renderQrCardsModal();" style="font-size:16px;padding:10px;box-sizing:border-box;width:100%;"/></label>'+
+    '<label style="display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--ink-dim);margin:8px 0;">✏️ '+(isEn?'Free text line on every card (shown if « Free text line » is checked). To change it for one animal, tap ✏️ next to its name.':'Ligne de texte libre sur toutes les cartes (si « Ligne de texte libre » est coché). Pour un seul animal, touche ✏️ à côté de son nom.')+
+      '<input type="text" maxlength="60" value="'+escapeHtml(P.freeText||'')+'" placeholder="'+(isEn?'Ex.: Do not feed':'Ex. : Ne pas nourrir')+'" onchange="setQrcFreeText(this.value)" style="font-size:16px;padding:10px;box-sizing:border-box;width:100%;"/></label>'+
+    (function(){
+      const tpls = loadQrcTemplates();
+      return '<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;">'+
+        '<div style="font-size:15px;margin-bottom:6px;">💾 '+(isEn?'Saved layouts':'Mises en page enregistrées')+'</div>'+
+        (tpls.length ? tpls.map((t,i)=>'<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;"><button type="button" class="sc-btn" style="flex:1;font-size:15px;padding:10px;text-align:left;" onclick="applyQrcTemplate('+i+')">'+escapeHtml(t.name)+'</button><button type="button" class="sc-btn" style="font-size:15px;padding:10px 12px;" aria-label="'+(isEn?'Delete':'Supprimer')+'" onclick="deleteQrcTemplate('+i+')">🗑</button></div>').join('') : '<p style="font-size:13px;color:var(--ink-dim);margin:0 0 6px;">'+(isEn?'None yet. Ex.: « Rack », « Show », « Sale ».':'Aucune pour l\'instant. Ex. : « Rack », « Show », « Vente ».')+'</p>')+
+        '<div style="display:flex;gap:8px;"><input type="text" id="qrc-tpl-name" maxlength="30" placeholder="'+(isEn?'Name of this layout':'Nom de cette mise en page')+'" style="flex:1;min-width:0;font-size:16px;padding:10px;"/><button type="button" class="sc-btn" style="font-size:15px;padding:10px 12px;" onclick="saveQrcTemplate()">'+(isEn?'Save':'Enregistrer')+'</button></div>'+
+      '</div>';
+    })()+
     (function(){
       const ok = hasAccess('qrcBreederLogo'), lg = safeImageSrc(qrcLogo());
       return '<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;">'+
@@ -17285,7 +17522,7 @@ function qrcLayoutHtml(isEn){
     })()+
     (warn ? '<p style="font-size:13px;color:var(--gold);margin:6px 0;">⚠ '+warn+'</p>' : '')+
     '<div style="font-size:13px;color:var(--ink-dim);margin:8px 0 4px;">'+(isEn?'Preview':'Aperçu')+(first?' — '+escapeHtml(snakeName(first)):'')+' · '+per+(isEn?' cards per letter sheet':' cartes par feuille Lettre')+'</div>'+
-    (first ? '<div style="background:var(--bg-panel-2);border-radius:10px;padding:10px;overflow:hidden;"><div style="width:max-content;margin:0 auto;zoom:'+Math.min(1, 280/((QRC_SIZES[P.size]||QRC_SIZES.m).w*96)).toFixed(3)+';">'+qrcCardHtml(first, isEn)+'</div></div>' : '');
+    (first ? '<div style="background:var(--bg-panel-2);border-radius:10px;padding:10px;overflow:hidden;"><div style="width:max-content;margin:0 auto;zoom:'+Math.min(1, 280/((QRC_SIZES[P.size]||QRC_SIZES.m).w*96)).toFixed(3)+';">'+qrcCardHtml(first, isEn, {qIn:qrcUniformQ(qrCardsCandidates().filter(x=>qrCardsSel.has(x.id)).concat([first]), isEn)})+'</div></div>' : '');
 }
 // Choisir la photo d'un animal pour sa carte
 function openQrcPhotoPicker(id){
@@ -17296,7 +17533,10 @@ function openQrcPhotoPicker(id){
   const cur = qrcPhotoChoice[id] || '';
   const tile = (val, inner, on)=>'<button type="button" onclick="setQrcPhoto(\''+id+'\', \''+val+'\')" style="padding:0;border:'+(on?'3px solid var(--gold)':'1px solid var(--line)')+';border-radius:10px;background:var(--bg-panel-2);aspect-ratio:1;overflow:hidden;cursor:pointer;color:var(--ink);font-size:14px;">'+inner+'</button>';
   box.innerHTML = '<button type="button" class="sc-btn" style="font-size:16px;padding:10px 12px;margin-bottom:10px;" onclick="renderQrCardsModal()">← '+(isEn?'Back':'Retour')+'</button>'+
-    '<p style="font-size:15px;margin:0 0 10px;"><b>'+escapeHtml(snakeName(s))+'</b> — '+(isEn?'photo for its QR card':'photo pour sa carte QR')+'</p>'+
+    '<p style="font-size:15px;margin:0 0 10px;"><b>'+escapeHtml(snakeName(s))+'</b> — '+(isEn?'its QR card':'sa carte QR')+'</p>'+
+    '<label style="display:flex;flex-direction:column;gap:4px;font-size:14px;margin-bottom:12px;">✏️ '+(isEn?'Text line for this card only (empty = the one for all cards)':'Ligne de texte pour cette carte seulement (vide = celle de toutes les cartes)')+
+      '<input type="text" maxlength="60" value="'+escapeHtml(qrcTexts[id]||'')+'" placeholder="'+escapeHtml(qrcPrefs.freeText||(isEn?'Ex.: Clown project 2027':'Ex. : Projet Clown 2027'))+'" onchange="setQrcAnimalText(\''+id+'\', this.value)" style="font-size:16px;padding:10px;box-sizing:border-box;width:100%;"/></label>'+
+    '<div style="font-size:14px;margin:0 0 6px;">🖼️ '+(isEn?'Photo':'Photo')+'</div>'+
     '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">'+
       tile('', isEn?'Same as My reptiles (latest)':'Comme Mes reptiles (la plus récente)', !cur)+
       tile('none', isEn?'No photo':'Aucune photo', cur==='none')+
@@ -20865,7 +21105,7 @@ async function pushAllUserData(forceAll){
         else markPushed('customers', [[cu.id, custSig]]);
       }
     }
-    var stRes = await sb.from('app_state').upsert({ user_id:currentUser.id, layout, onboarding_seen: loadSeenTabs(), news_seen: loadNewsSeenDates(), custom_events: customEvents, dismissed_banners: loadDismissedBanners(), projects, feeder_stock: feederStock, feeder_stock_live: feederStockLive, todos, genetic_ambiguities: geneticAmbiguities, rodent_bins: rodentBins, rodent_expenses: rodentExpenses, rodent_value_per_unit: rodentValuePerUnit, feeder_prices: feederPrices, combo_prices: comboPrices, rodent_priority_bins: rodentPriorityBins, rodent_racks: rodentRacks, rodent_goal: rodentGoal, dream_snakes: dreamSnakes, season_plans: seasonPlans, snake_groups: snakeGroups });
+    var stRes = await sb.from('app_state').upsert({ user_id:currentUser.id, layout, onboarding_seen: loadSeenTabs(), news_seen: loadNewsSeenDates(), custom_events: customEvents, dismissed_banners: loadDismissedBanners(), projects, feeder_stock: feederStock, feeder_stock_live: feederStockLive, todos, genetic_ambiguities: geneticAmbiguities, rodent_bins: rodentBins, rodent_expenses: rodentExpenses, rodent_value_per_unit: rodentValuePerUnit, feeder_prices: feederPrices, combo_prices: comboPrices, rodent_priority_bins: rodentPriorityBins, rodent_racks: rodentRacks, rodent_goal: rodentGoal, dream_snakes: dreamSnakes, season_plans: seasonPlans, snake_groups: snakeGroups, qr_cards: (typeof qrcSyncPayload==='function' ? qrcSyncPayload() : null) }); // v6.33 — qr_cards (colonne ajoutée le 10 déc 2026)
     if(stRes && stRes.error){ allOk = false; console.warn('LOCUS: envoi échoué (app_state)', stRes.error); }
     else saveAppStatePushedAt(Date.now());
     var profile = loadProfile();
@@ -21000,6 +21240,7 @@ async function pullAllUserData(){
     if(stateRes.data && stateRes.data.dream_snakes && remoteAppStateWins) dreamSnakes = stateRes.data.dream_snakes;
     if(stateRes.data && stateRes.data.season_plans) seasonPlans = mergeById(seasonPlans, stateRes.data.season_plans);
     if(stateRes.data && Array.isArray(stateRes.data.snake_groups)) snakeGroups = mergeById(snakeGroups, stateRes.data.snake_groups); // v4.49
+    if(stateRes.data && stateRes.data.qr_cards && remoteAppStateWins){ try{ qrcApplyRemote(stateRes.data.qr_cards); }catch(e){} } // v6.33
     if(stateRes.data && stateRes.data.feeder_stock && remoteAppStateWins) feederStock = stateRes.data.feeder_stock;
     if(stateRes.data && stateRes.data.feeder_stock_live && remoteAppStateWins) feederStockLive = stateRes.data.feeder_stock_live;
     if(stateRes.data && stateRes.data.dismissed_banners){
