@@ -2425,7 +2425,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.25';
+const APP_VERSION = '2026.09.01.6.26';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5812,6 +5812,19 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.26', date:'2026-12-10',
+    title:{ fr:'🦎 Moins de réglages « python royal » pour les autres espèces', en:'🦎 Fewer « ball python » settings for other species' },
+    changes:{
+      fr:[ '💞 Reproduction › Mode Verrou : les mâles et femelles suggérés suivent maintenant l\'âge adulte de chaque espèce (et un poids de reproduction quand une source fiable en donne un). Avant, la règle du python royal (700 g / 1500 g) s\'appliquait à tout le monde.',
+           '📦 Export en lot MorphMarket : chaque animal reçoit la catégorie de son espèce (avant : toujours « Ball Python »), et la maturité (bébé, sub-adulte, adulte) suit les âges de son espèce. Une espèce sans catégorie MorphMarket est laissée de côté avec un message.',
+           '🏆 Trophée « Suivi de croissance » : l\'âge adulte de chaque espèce est utilisé.',
+           'Gratuit.' ],
+      en:[ '💞 Breeding › Lock mode: suggested males and females now follow each species\' adult age (plus a breeding weight when a reliable source gives one). Before, the ball python rule (700 g / 1500 g) applied to everyone.',
+           '📦 MorphMarket bulk export: each animal gets its species\' category (before: always « Ball Python »), and maturity (baby, sub-adult, adult) follows its species\' ages. A species with no MorphMarket category is left out with a message.',
+           '🏆 « Growth tracking » trophy: each species\' adult age is used.',
+           'Free.' ]
+    }
+  },
   { version:'6.24', date:'2026-12-10',
     title:{ fr:'🐍 Hognose Mexican : sa propre fiche', en:'🐍 Mexican hognose: its own species page' },
     changes:{
@@ -11636,13 +11649,35 @@ function ageInMonths(birthDate){
 // RÈGLE : toute nouvelle espèce ajoutée à LOCUS reçoit une entrée ici (fourchette + source, ou noRef).
 const SPECIES_ADULT_WEIGHT = {
   corn_snake:     { adultM:24, all:[300,900], src:'Reptilia Zoo; Reptiles Magazine / PetKeen (~900 g avg)' },
-  hognose:        { adultM:24, male:[60,130], female:[150,500], src:'Reptiles Magazine (care & breeding, H. nasicus); Saskatoon Forestry Farm Park & Zoo' }, // Western seulement depuis v6.24
+  hognose:        { adultM:24, breedMin:{male:70, female:250}, male:[60,130], female:[150,500], src:'Reptiles Magazine (care & breeding, H. nasicus); Saskatoon Forestry Farm Park & Zoo' }, // Western seulement depuis v6.24
   hognose_mexican:{ noRef:true, whyFr:'aucune source publiée fiable sur le poids adulte (plus petit que le Western, adulte ~38-64 cm)', whyEn:'no reliable published source on adult weight (smaller than the Western, adult ~15-25 in)' },
   leopard_gecko:  { adultM:12, male:[60,90], female:[45,70], src:'Reptile Direct; PetMD (adults 45-65 g, 50 g+)' },
   crested_gecko:  { adultM:18, all:[35,60], src:'Reptiles Magazine (38-45 g, up to 70 g); More Reptiles (40-60 g)' },
   bearded_dragon: { adultM:12, all:[300,550], src:'Chewy (vets interviewed, 300-550 g); Petco (<250 g thin, >900 g obese)' },
   boa_bci:        { noRef:true, whyFr:'la taille adulte varie énormément selon la localité (ex. Hog Island vs BCI « standard »)', whyEn:'adult size varies enormously by locality (e.g. Hog Island vs a « standard » BCI)' },
   boa_bcc:        { noRef:true, whyFr:'la taille adulte varie énormément selon la localité', whyEn:'adult size varies enormously by locality' },
+};
+// v6.26 — âge adulte par espèce (python royal : 18 mois, comme avant). Ordre : table de poids
+// adulte (sourcée) → SPECIES_ADULT_AT_12M (fiches) → 18 mois par défaut.
+function speciesAdultMonths(species){
+  const sp = species||'ball_python';
+  if(sp==='ball_python') return 18;
+  const r = SPECIES_ADULT_WEIGHT[sp];
+  if(r && r.adultM) return r.adultM;
+  try{ if(SPECIES_ADULT_AT_12M.includes(sp)) return 12; }catch(e){}
+  return 18;
+}
+// v6.26 — catégorie MorphMarket (singulier, même forme que « Ball Python » déjà accepté). Seulement les
+// catégories qui existent sur MorphMarket ; une espèce absente d'ici est exclue de l'export en lot.
+const MORPHMARKET_CATEGORY = {
+  ball_python:'Ball Python', corn_snake:'Corn Snake', king_california:'Kingsnake', king_florida:'Kingsnake', king_mexican:'Kingsnake',
+  hognose:'Hognose Snake', hognose_mexican:'Hognose Snake', gray_rat_snake:'Rat Snake', eastern_milk_snake:'Milk Snake', honduran_milk_snake:'Milk Snake',
+  green_tree_python:'Green Tree Python', blood_python:'Short-tailed Python', emerald_tree_boa:'Tree Boa', rainbow_boa:'Rainbow Boa',
+  boa_bci:'Boa Constrictor', boa_bcc:'Boa Constrictor', boa_argentin:'Boa Constrictor',
+  leopard_gecko:'Leopard Gecko', crested_gecko:'Crested Gecko', gargoyle_gecko:'Gargoyle Gecko', fat_tail_gecko:'African Fat-Tailed Gecko',
+  bearded_dragon:'Bearded Dragon', blue_tongue_skink:'Skink', croc_skink_red:'Skink', croc_skink_white:'Skink',
+  tree_monitor_green:'Monitor', tree_monitor_blue:'Monitor', tree_monitor_yellow:'Monitor', tree_monitor_black:'Monitor',
+  ackie_monitor:'Monitor', savannah_monitor:'Monitor', black_throated_monitor:'Monitor', water_monitor:'Monitor',
 };
 function adultWeightRangeFor(species, sex){
   const r = SPECIES_ADULT_WEIGHT[species];
@@ -34146,7 +34181,9 @@ function computeTrophyGroups(){
   };
   const maxGapAt = (s, ws, i)=>{
     const am = ageMonthsAt(s.birthDate, ws[i].date);
-    const adult = am!=null ? am>=18 : Number(ws[i].value)>=1000;
+    const spA = s.species||'ball_python'; // v6.26 — âge adulte de l'espèce ; sans âge : bas de la fourchette adulte sourcée (1000 g pour le python royal, comme avant), sinon adulte par défaut
+    const refA = spA==='ball_python' ? null : adultWeightRangeFor(spA, s.sex);
+    const adult = am!=null ? am>=speciesAdultMonths(spA) : (spA==='ball_python' ? Number(ws[i].value)>=1000 : (refA ? Number(ws[i].value)>=refA.min : true));
     return adult ? 120 : 45;
   };
   const trackedFor = days=>{
@@ -35702,7 +35739,8 @@ function copyListingText(id){
 // Photo URLs : MorphMarket ne supporte QU'UNE SEULE photo par annonce actuellement (limite de leur
 // côté, pas de LOCUS) — on envoie donc la plus récente. Nécessite une vraie URL publique, d'où le
 // bucket Supabase Storage (voir ensurePhotoPublicUrl) — le base64 local n'est pas utilisable ici.
-function maturityFromBirthDate(birthDate){
+function maturityFromBirthDate(birthDate, species){
+  const adultM = speciesAdultMonths(species), babyM = adultM<=12 ? 3 : 6; // v6.26 — âges de l'espèce (python royal : 6 / 18, inchangé)
   const prec = birthPrecision(birthDate);
   if(!prec) return '';
   const today = new Date();
@@ -35710,8 +35748,8 @@ function maturityFromBirthDate(birthDate){
   if(prec==='year'){ months = (today.getFullYear()-parseInt(birthDate,10))*12; }
   else if(prec==='month'){ const [y,m] = birthDate.split('-').map(Number); months = (today.getFullYear()-y)*12 + (today.getMonth()+1-m); }
   else { const [y,m,d] = birthDate.split('-').map(Number); const birth = new Date(y,m-1,d); months = Math.floor((today-birth)/(30.44*86400000)); }
-  if(months<6) return 'Baby';
-  if(months<18) return 'Sub-Adult';
+  if(months<babyM) return 'Baby';
+  if(months<adultM) return 'Sub-Adult';
   return 'Adult';
 }
 function csvEscape(val){
@@ -35760,9 +35798,12 @@ async function exportMorphMarketBulk(){
   const headers = ['Animal_ID','Category','Title','Maturity','Sex','Price','Status','Description','Photo URLs'];
   const lines = [headers.join(',')];
   let missingPhotoCount = 0;
+  const skippedSpecies = [];
   for(const id of ids){
     const s = savedSnakes.find(x=>x.id===id);
     if(!s) continue;
+    const mmCat = MORPHMARKET_CATEGORY[s.species||'ball_python'];
+    if(!mmCat){ skippedSpecies.push(snakeName(s)); continue; } // v6.26 — pas de catégorie MorphMarket connue : exclu plutôt que classé « Ball Python »
     ensureSnakeMeta(s);
     const { title, body } = generateListingText(id, 'en'); // MorphMarket est anglophone — texte de l'export toujours en EN, indépendamment de la langue d'affichage de LOCUS
     let photoUrl = '';
@@ -35772,12 +35813,14 @@ async function exportMorphMarketBulk(){
     if(!photoUrl) missingPhotoCount++;
     const statusVal = s.status==='forsale' ? 'For Sale' : s.status==='reserved' ? 'Reserved' : s.status==='sold' ? 'Sold' : 'Not For Sale';
     const row = [
-      s.id, 'Ball Python', title, maturityFromBirthDate(s.birthDate),
+      s.id, mmCat, title, maturityFromBirthDate(s.birthDate, s.species),
       s.sex==='male'?'Male':s.sex==='female'?'Female':'',
       s.askingPrice||'', statusVal, body, photoUrl
     ].map(csvEscape).join(',');
     lines.push(row);
   }
+  const skippedNote = skippedSpecies.length ? ' '+(isEn?'Not included (no matching MorphMarket category): ':'Non inclus (pas de catégorie MorphMarket correspondante) : ')+skippedSpecies.join(', ')+'.' : ''; // v6.26
+  if(lines.length===1){ if(statusEl) statusEl.textContent = skippedNote.trim(); showToast(isEn?'No reptile could be exported.':'Aucun reptile n\'a pu être exporté.', 'error'); return; }
   const csvContent = lines.join('\n');
   const blob = new Blob([csvContent], {type:'text/csv;charset=utf-8;'});
   const url = URL.createObjectURL(blob);
@@ -35791,6 +35834,7 @@ async function exportMorphMarketBulk(){
   if(statusEl) statusEl.textContent = missingPhotoCount
     ? (isEn?'Done — but ':'Terminé — mais ')+missingPhotoCount+(isEn?' reptile(s) had no photo (Photo URLs left blank).':' reptile(s) sans photo (colonne Photo URLs laissée vide).')
     : (isEn?'Done — file downloaded.':'Terminé — fichier téléchargé.');
+  if(statusEl && skippedNote) statusEl.textContent += skippedNote;
   showToast('📦 '+(isEn?'MorphMarket CSV generated.':'CSV MorphMarket généré.'), 'success');
 }
 
@@ -38346,9 +38390,17 @@ function renderLockModePairingSelects(){
 var lmPick = { sort:'weight', q:'', all:false, more:{} };
 function lmSuggested(s){
   const w = snakeLastWeight(s), m = ageInMonths(s.birthDate);
-  if(s.sex==='male') return (w!=null && w>=700) || (m!=null && m>=18);
-  if(s.sex==='female') return w!=null && w>=1500;
-  return false;
+  if((s.species||'ball_python')==='ball_python'){
+    if(s.sex==='male') return (w!=null && w>=700) || (m!=null && m>=18);
+    if(s.sex==='female') return w!=null && w>=1500;
+    return false;
+  }
+  // v6.26 — autres espèces : âge adulte de l'espèce ; poids de reproduction seulement s'il est sourcé.
+  if(s.sex!=='male' && s.sex!=='female') return false;
+  const ref = SPECIES_ADULT_WEIGHT[s.species];
+  const bw = ref && ref.breedMin ? ref.breedMin[s.sex] : null;
+  if(bw!=null && w!=null) return w>=bw && (m==null || m>=speciesAdultMonths(s.species)-12);
+  return m!=null && m>=speciesAdultMonths(s.species);
 }
 function lmSetPick(k, v){ lmPick[k] = v; renderLockModePicker(); }
 function lmChoose(sex, id){
@@ -38403,11 +38455,11 @@ function renderLockModePicker(){
       '<button type="button" class="filter-chip'+(lmPick.all?' active':'')+'" onclick="lmSetPick(\'all\', true)">'+(isEn?'All':'Tous')+'</button>'+
     '</div>'+
     '<div style="display:flex;gap:12px;flex-wrap:wrap;">'+
-      col('male', lmPick.all?(isEn?'♂ All males':'♂ Tous les mâles'):(isEn?'♂ Suggested males':'♂ Mâles suggérés'), lmPick.all?(isEn?'suggested = 700 g+ or 18 months+':'suggérés = 700 g et + ou 18 mois et +'):(isEn?'700 g and more, or 18 months and more':'700 g et plus, ou 18 mois et plus'))+
-      col('female', lmPick.all?(isEn?'♀ All females':'♀ Toutes les femelles'):(isEn?'♀ Suggested females':'♀ Femelles suggérées'), lmPick.all?(isEn?'suggested = 1500 g+':'suggérées = 1500 g et +'):(isEn?'1500 g and more':'1500 g et plus'))+
+      col('male', lmPick.all?(isEn?'♂ All males':'♂ Tous les mâles'):(isEn?'♂ Suggested males':'♂ Mâles suggérés'), lmPick.all?(isEn?'suggested — ball python: 700 g+ or 18 months+':'suggérés — python royal : 700 g et + ou 18 mois et +'):(isEn?'Ball python: 700 g+ or 18 months+':'Python royal : 700 g et + ou 18 mois et +'))+
+      col('female', lmPick.all?(isEn?'♀ All females':'♀ Toutes les femelles'):(isEn?'♀ Suggested females':'♀ Femelles suggérées'), lmPick.all?(isEn?'suggested — ball python: 1500 g+':'suggérées — python royal : 1500 g et +'):(isEn?'Ball python: 1500 g+':'Python royal : 1500 g et +'))+
     '</div>'+
     ((selM && selF) ? '<div style="margin-top:8px;font-size:15px;color:var(--ink);">💞 '+escapeHtml(nm(selM))+' × '+escapeHtml(nm(selF))+' — '+(isEn?'tap « + New pairing » below.':'touche « + Nouvel accouplement » plus bas.')+'</div>' : '')+
-    '<p style="font-size:11.5px;color:var(--ink-dim);margin:6px 0 0;">'+(isEn?'Only a suggestion — any animal can still be paired (« All »).':'Ce n\'est qu\'une suggestion — tout animal peut quand même être accouplé (« Tous »).')+'</p>'+
+    '<p style="font-size:11.5px;color:var(--ink-dim);margin:6px 0 0;">'+(isEn?'Other species: adult age for the species (plus a breeding weight when a reliable source gives one). ':'Autres espèces : âge adulte de l\'espèce (plus un poids de reproduction quand une source fiable en donne un). ')+(isEn?'Only a suggestion — any animal can still be paired (« All »).':'Ce n\'est qu\'une suggestion — tout animal peut quand même être accouplé (« Tous »).')+'</p>'+
   '</div>';
 }
 function quickAddPairingFromLockMode(){
