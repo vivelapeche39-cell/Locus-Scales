@@ -2446,7 +2446,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.47';
+const APP_VERSION = '2026.09.01.6.48';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -5836,6 +5836,15 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.48', date:'2026-12-10',
+    title:{ fr:'🔤 Cartes QR : grosseur et gras du texte', en:'🔤 QR cards: text size and bold' },
+    changes:{
+      fr:[ '🔤 Nouveaux réglages pour le nom et pour le texte : grosseur (petite, normale, grande, très grande) et gras (oui / non). Si tout n\'entre pas, la carte réduit le texte d\'elle-même.',
+           'Gratuit.' ],
+      en:[ '🔤 New settings for the name and for the text: size (small, normal, large, very large) and bold (yes / no). If it doesn\'t all fit, the card shrinks the text by itself.',
+           'Free.' ]
+    }
+  },
   { version:'6.47', date:'2026-12-10',
     title:{ fr:'🎯 Cartes QR : cadrer la photo', en:'🎯 QR cards: frame the photo' },
     changes:{
@@ -17394,7 +17403,7 @@ async function qrcRemoveLogoRemote(){
   qrcTouch();
 }
 function loadQrcPrefs(){
-  const d = { size:'m', photo:'left', photoSize:'m', qrPos:'right', qrBg:'white', qrSize:'m', logoPos:'off', website:'', textH:'auto', textV:'middle', border:'thin', borderColor:'gray', corners:'round', gap:'m', cutLines:'off', cardBg:'white', cardBgCustom:'#f3ead8', nameColor:'auto', nameColorCustom:'#b8903a', font:'simple', sexBand:'off', freeText:'', company:'', companyAlign:'center', companyPos:'card', qrTarget:'tub', textSize:'normal', logoSize:'normal', logoOpacity:'auto', locusMark:'site', locusMarkPos:'bottom', f:{ name:true, id:true, sex:true, genetics:true, species:false, birthDate:true, parents:false, weight:false, slot:false, website:true, locus:true, freeText:true, company:true } };
+  const d = { size:'m', photo:'left', photoSize:'m', qrPos:'right', qrBg:'white', qrSize:'m', logoPos:'off', website:'', textH:'auto', textV:'middle', border:'thin', borderColor:'gray', corners:'round', gap:'m', cutLines:'off', cardBg:'white', cardBgCustom:'#f3ead8', nameColor:'auto', nameColorCustom:'#b8903a', font:'simple', sexBand:'off', freeText:'', company:'', companyAlign:'center', companyPos:'card', qrTarget:'tub', textSize:'normal', logoSize:'normal', logoOpacity:'auto', locusMark:'site', locusMarkPos:'bottom', nameSize:'normal', nameBold:'on', textBold:'off', f:{ name:true, id:true, sex:true, genetics:true, species:false, birthDate:true, parents:false, weight:false, slot:false, website:true, locus:true, freeText:true, company:true } };
   try{ const r = JSON.parse(localStorage.getItem(QRC_KEY)||'null'); if(r){ Object.assign(d, r); d.f = Object.assign({}, d.f, r.f||{}); } }catch(e){}
   return d;
 }
@@ -17473,7 +17482,11 @@ function qrcLogoOpacity(isBg){ // v6.43 — transparence du logo au choix (auto 
 }
 function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulement la taille naturelle du QR ; opt.qIn : taille imposée (pareille pour toutes les cartes)
   opt = opt || {};
-  const P = qrcPrefs, Z = QRC_SIZES[P.size] || QRC_SIZES.m, pad = 0.1;
+  const P = qrcPrefs, Z0 = QRC_SIZES[P.size] || QRC_SIZES.m, pad = 0.1;
+  // v6.48 — grosseur et gras au choix, pour le nom et pour le texte (la carte réduit encore au besoin)
+  const QRC_MUL = { s:0.85, normal:1, l:1.2, xl:1.4 };
+  const Z = Object.assign({}, Z0, { name: Z0.name*(QRC_MUL[P.nameSize]||1), line: Z0.line*(QRC_MUL[P.textSize]||1) });
+  const nameW = P.nameBold==='off' ? 'normal' : 'bold', lineW = P.textBold==='on' ? 'bold' : 'normal';
   const lMark = qrcLocusMark();
   let mPos = P.locusMarkPos || 'bottom'; if(mPos==='qr' && P.qrTarget==='none') mPos = 'text'; // v6.46 — où va la marque LOCUS
   const markIn = (lMark==='off' || mPos!=='bottom') ? 0 : 0.16; // v6.44 — bande réservée à la mini-marque LOCUS
@@ -17500,8 +17513,8 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   let T = '<div style="position:relative;flex:1;align-self:stretch;min-width:0;display:flex;flex-direction:column;justify-content:'+tV+';text-align:'+tH+';align-items:'+({left:'flex-start',center:'center',right:'flex-end'})[tH]+';color:'+txtColor+';overflow:hidden;">'+
     ((P.logoPos==='name' && hasAccess('qrcBreederLogo') && safeImageSrc(qrcLogo())) ? '<img src="'+escapeHtml(safeImageSrc(qrcLogo()))+'" alt="" style="max-height:'+(Z.name*(P.logoSize==='auto'?2.6:1.6)).toFixed(1)+'pt;max-width:'+(P.logoSize==='auto'?'90%':'60%')+';opacity:'+qrcLogoOpacity(false)+';object-fit:contain;flex-shrink:0;margin-bottom:2pt;"/>' : '')+
     ((cPos==='text' && compAll) ? compDiv('inherit') : '')+
-    (P.f.name ? '<div style="color:'+nameCol+';font-weight:bold;font-size:__NAMESZ__pt;line-height:1.1;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(snakeName(s))+'</div>' : '')+
-    lines.map(l=>'<div style="font-size:__LINESZ__pt;line-height:1.25;flex-shrink:0;color:'+subColor+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(l)+'</div>').join('')+
+    (P.f.name ? '<div style="color:'+nameCol+';font-weight:'+nameW+';font-size:__NAMESZ__pt;line-height:1.1;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(snakeName(s))+'</div>' : '')+
+    lines.map(l=>'<div style="font-size:__LINESZ__pt;line-height:1.25;flex-shrink:0;font-weight:'+lineW+';color:'+subColor+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(l)+'</div>').join('')+
     ((mPos==='text' && lMark!=='off') ? '<div style="font-size:__LINESZ__pt;line-height:1.25;flex-shrink:0;display:flex;align-items:center;gap:0.3em;font-weight:bold;font-family:Arial,sans-serif;color:'+mCol+';">'+markInner('1.15em')+'</div>' : '')+'</div>';
   // v6.39 — le QR mène à : étiquette de bac (privée), fiche partagée (carte de vente) ou aucun QR
   const noQr = P.qrTarget==='none';
@@ -17550,7 +17563,7 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   }
   // largeur : photo ou logo de côté plus étroits, sinon QR sous le texte (si la hauteur le permet)
   const maxLen = Math.max(1, ...lines.map(l=>String(l).length));
-  const needTW = maxLen*0.52*Z.line*fontScale/72;
+  let needTW = maxLen*(lineW==='bold'?0.6:0.52)*Z.line*fontScale/72; // v6.48 — le gras est plus large
   const qMax = P.qrSize==='auto' ? 99 : (Z.qr[P.qrSize]||Z.qr.m); // v6.42 — QR adaptatif : remplit l'espace libre
   const wCap = (P.qrSize==='auto' && P.textSize==='auto') ? 0.45 : 0.55; // les deux adaptatifs : le QR laisse de la place au texte pour grossir
   const estQ = ()=> noQr ? -gap : Math.max(minQ, Math.min(qMax, availH - mPadIn, availW*wCap, availW - gap - needTW));
@@ -17558,6 +17571,7 @@ function qrcCardHtml(s, isEn, opt){ // v6.32 — opt.measure : retourne seulemen
   if(textW() < needTW && side){ const nf = Math.max(0.2, frac - (needTW - textW())/Z.w); availW += Z.w*(frac-nf); frac = nf; }
   if(textW() < needTW && logoSide){ const nl = Math.max(Z.w*((cPos==='logo' && compAll) ? 0.2 : 0.12), lwIn - (needTW - textW())); availW += lwIn - nl; lwIn = Math.round(nl*100)/100; }
   if(textW() < needTW && !vert && availH - mPadIn - textIn - gap >= minQ) vert = true;
+  if(textW() < needTW){ const r = Math.max(0.7, textW()/needTW); fontScale *= r; textIn *= r; needTW *= r; } // v6.48 — texte trop large : il rapetisse aussi en largeur
   const textFits = availH + 0.02 >= needH() && textW() + 0.08 >= needTW;
   if(opt.check) return textFits;
   let qIn = qMax;
@@ -17741,7 +17755,10 @@ function qrcLayoutHtml(isEn){
       sel('photoSize', isEn?'Photo size':'Grosseur de la photo', S3)+
       sel('textH', isEn?'Text: left / right':'Texte : gauche / droite', [['auto', isEn?'Automatic':'Automatique'], ['left', isEn?'Left':'À gauche'], ['center', isEn?'Centered':'Centré'], ['right', isEn?'Right':'À droite']])+
       sel('textV', isEn?'Text: up / down':'Texte : haut / bas', [['top', isEn?'Top':'En haut'], ['middle', isEn?'Middle':'Au milieu'], ['bottom', isEn?'Bottom':'En bas']])+
-      sel('textSize', isEn?'Text size':'Grosseur du texte', [['normal', isEn?'Normal':'Normale'], ['auto', isEn?'Adaptive (fills the space)':'Adaptative (remplit l\'espace)']])+
+      sel('nameSize', isEn?'Name size':'Grosseur du nom', [['s', isEn?'Small':'Petite'], ['normal', isEn?'Normal':'Normale'], ['l', isEn?'Large':'Grande'], ['xl', isEn?'Very large':'Très grande']])+
+      sel('nameBold', isEn?'Name in bold':'Nom en gras', [['on', isEn?'Yes':'Oui'], ['off', isEn?'No':'Non']])+
+      sel('textSize', isEn?'Text size':'Grosseur du texte', [['s', isEn?'Small':'Petite'], ['normal', isEn?'Normal':'Normale'], ['l', isEn?'Large':'Grande'], ['xl', isEn?'Very large':'Très grande'], ['auto', isEn?'Adaptive (fills the space)':'Adaptative (remplit l\'espace)']])+
+      sel('textBold', isEn?'Text in bold':'Texte en gras', [['off', isEn?'No':'Non'], ['on', isEn?'Yes':'Oui']])+
       sel('border', isEn?'Card border':'Bordure de la carte', [['none', isEn?'None':'Aucune'], ['thin', isEn?'Thin':'Fine'], ['thick', isEn?'Thick':'Épaisse']])+
       sel('borderColor', isEn?'Border color':'Couleur de la bordure', [['gray', isEn?'Gray':'Gris'], ['black', isEn?'Black':'Noir'], ['gold', isEn?'Gold':'Or'], ['green', isEn?'Green':'Vert']])+
       sel('corners', isEn?'Corners':'Coins', [['round', isEn?'Rounded':'Arrondis'], ['square', isEn?'Square':'Carrés']])+
