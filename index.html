@@ -2445,7 +2445,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.29';
+const APP_VERSION = '2026.09.01.6.30';
 (function checkForNewVersion(){
   try{
     // Note (29 août) : l'ancien drapeau était un simple booléen qui, une fois posé après un premier
@@ -2862,6 +2862,8 @@ const BREEDING_TIER_FEATURES = [
   'comboPriceMemory', // v5.49 — prix retenus par résultat dans le calculateur (choix d'Alex : Première ponte + Illimité)
   'seasonChances' // v3.35 — « Mes chances cette saison » (choix d'Alex : Première ponte + Illimité)
 ];
+// v6.30 — fonctions de tous les paliers PAYANTS (Passionné, Première ponte, Illimité), pas le gratuit (choix d'Alex)
+const PAID_TIER_FEATURES = [ 'qrcBreederLogo' ];
 function currentUserTier(){
   if(typeof isAdminUser!=='undefined' && isAdminUser) return 'illimite'; // admin = accès complet peu importe le champ tier
   return (typeof userTier!=='undefined' && userTier) || 'gratuit';
@@ -2873,6 +2875,7 @@ function hasAccess(featureKey){
   if(!TIERS_ENABLED) return true;
   if(ILLIMITE_ONLY_FEATURES.includes(featureKey)) return currentUserTier()==='illimite';
   if(BREEDING_TIER_FEATURES.includes(featureKey)) return ['premiere_ponte','illimite'].includes(currentUserTier());
+  if(PAID_TIER_FEATURES.includes(featureKey)) return currentUserTier()!=='gratuit';
   return true; // pas dans une liste restrictive = accessible à tous les paliers payants+
 }
 const TIER_LIMITS = { gratuit: 3, passionne: 20, premiere_ponte: 10, illimite: null };
@@ -5832,6 +5835,15 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.30', date:'2026-12-10',
+    title:{ fr:'🖼️ Cartes QR : ton logo et ton site web', en:'🖼️ QR cards: your logo and website' },
+    changes:{
+      fr:[ '🌐 Cartes QR : ton site web peut s\'afficher sur la carte (pris dans Ma vitrine si tu l\'as rempli), avec une petite mention locusscales.com.',
+           '🖼️ Ajoute ton logo et place-le où tu veux : un des 4 coins ou au-dessus du nom. Le logo LOCUS reste au centre du QR. Réservé aux paliers payants après la bêta.' ],
+      en:[ '🌐 QR cards: your website can show on the card (taken from My showcase if filled in), with a small locusscales.com mention.',
+           '🖼️ Add your logo and put it where you want: one of the 4 corners or above the name. The LOCUS logo stays in the middle of the QR. Reserved for paid plans after the beta.' ]
+    }
+  },
   { version:'6.29', date:'2026-12-10',
     title:{ fr:'🛡️ Étiquettes de bac protégées', en:'🛡️ Tub labels protected' },
     changes:{
@@ -17095,9 +17107,38 @@ var QRC_FIELDS = [
   { key:'genetics', fr:'Morph (gènes)', en:'Morph (genes)' }, { key:'species', fr:'Espèce', en:'Species' },
   { key:'birthDate', fr:'Date de naissance', en:'Birth date' }, { key:'parents', fr:'Parents', en:'Parents' },
   { key:'weight', fr:'Dernier poids', en:'Last weight' }, { key:'slot', fr:'Rack, rangée et bac', en:'Rack, row and tub' },
+  { key:'website', fr:'Mon site web', en:'My website' }, { key:'locus', fr:'locusscales.com', en:'locusscales.com' }, // v6.30
 ];
+// v6.30 — logo de l'éleveur (paliers payants après la bêta) : image réduite, gardée dans ce téléphone
+var QRC_LOGO_KEY = 'locus_qrcard_logo_v1';
+function qrcLogo(){ try{ return localStorage.getItem(QRC_LOGO_KEY)||''; }catch(e){ return ''; } }
+function qrcWebsite(){
+  let w = qrcPrefs.website || '';
+  if(!w){ try{ if(typeof _vitrineRow!=='undefined' && _vitrineRow && _vitrineRow.links && _vitrineRow.links.website) w = _vitrineRow.links.website; }catch(e){} }
+  return String(w||'').replace(/^https?:\/\//i,'').replace(/\/$/,'').slice(0,60);
+}
+function pickQrcLogo(){
+  const isEn = currentLang==='en';
+  if(!hasAccess('qrcBreederLogo')){ showToast(isEn?'Your logo on cards is for paid plans.':'Ton logo sur les cartes est réservé aux paliers payants.', 'error'); return; }
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = ()=>{
+    const f = inp.files && inp.files[0]; if(!f) return;
+    const rd = new FileReader();
+    rd.onload = ()=>{ const img = new Image(); img.onload = ()=>{
+      const max = 400, k = Math.min(1, max/Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width*k)); c.height = Math.max(1, Math.round(img.height*k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      try{ localStorage.setItem(QRC_LOGO_KEY, c.toDataURL('image/png')); if(qrcPrefs.logoPos==='off'){ qrcPrefs.logoPos='tr'; saveQrcPrefs(); } renderQrCardsModal(); }
+      catch(e){ showToast(isEn?'Image too big for this phone. Try a smaller one.':'Image trop lourde pour ce téléphone. Essaie une plus petite.', 'error'); }
+    }; img.onerror = ()=>showToast(isEn?'This file is not an image.':'Ce fichier n\'est pas une image.', 'error'); img.src = rd.result; };
+    rd.readAsDataURL(f);
+  };
+  inp.click();
+}
+function removeQrcLogo(){ try{ localStorage.removeItem(QRC_LOGO_KEY); }catch(e){} renderQrCardsModal(); }
+function setQrcWebsite(v){ qrcPrefs.website = String(v||'').trim().slice(0,80); saveQrcPrefs(); }
 function loadQrcPrefs(){
-  const d = { size:'m', photo:'left', photoSize:'m', qrPos:'right', qrBg:'white', qrSize:'m', f:{ name:true, id:true, sex:true, genetics:true, species:false, birthDate:true, parents:false, weight:false, slot:false } };
+  const d = { size:'m', photo:'left', photoSize:'m', qrPos:'right', qrBg:'white', qrSize:'m', logoPos:'off', website:'', f:{ name:true, id:true, sex:true, genetics:true, species:false, birthDate:true, parents:false, weight:false, slot:false, website:true, locus:true } };
   try{ const r = JSON.parse(localStorage.getItem(QRC_KEY)||'null'); if(r){ Object.assign(d, r); d.f = Object.assign({}, d.f, r.f||{}); } }catch(e){}
   return d;
 }
@@ -17142,6 +17183,7 @@ function qrcLines(s, isEn){
     out.push((sire?snakeName(sire):'?')+' × '+(dam?snakeName(dam):'?'));
   }
   if(f.weight && s.health && s.health.weights && s.health.weights.length){ const w = [...s.health.weights].sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0]; out.push(fmtWeight(w.value)); }
+  if(f.website && qrcWebsite()) out.push('🌐 '+qrcWebsite());
   if(f.slot && s.placement && s.placement.mode==='rack'){ const r = getRack(s.placement.rackId); if(r) out.push(r.name+(s.placement.row&&s.placement.tub?' · '+(isEn?'R':'R')+s.placement.row+' '+(isEn?'T':'B')+s.placement.tub:'')); }
   return out;
 }
@@ -17152,6 +17194,7 @@ function qrcCardHtml(s, isEn){
   const txtColor = bg ? '#fff' : '#111', subColor = bg ? '#f1e9d8' : '#444';
   const lines = qrcLines(s, isEn);
   const T = '<div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:safe center;'+((P.qrPos==='top'||P.qrPos==='bottom')?'text-align:center;align-items:center;':'')+'color:'+txtColor+';overflow:hidden;">'+
+    ((P.logoPos==='name' && hasAccess('qrcBreederLogo') && safeImageSrc(qrcLogo())) ? '<img src="'+escapeHtml(safeImageSrc(qrcLogo()))+'" alt="" style="max-height:'+(Z.name*1.6).toFixed(1)+'pt;max-width:60%;object-fit:contain;flex-shrink:0;margin-bottom:2pt;align-self:'+((P.qrPos==='top'||P.qrPos==='bottom')?'center':'flex-start')+';"/>' : '')+
     (P.f.name ? '<div style="font-weight:bold;font-size:'+Z.name+'pt;line-height:1.1;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(snakeName(s))+'</div>' : '')+
     lines.map(l=>'<div style="font-size:'+Z.line+'pt;line-height:1.25;flex-shrink:0;color:'+subColor+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">'+escapeHtml(l)+'</div>').join('')+'</div>';
   const vert = (P.qrPos==='top'||P.qrPos==='bottom');
@@ -17173,9 +17216,14 @@ function qrcCardHtml(s, isEn){
     const ph = (Z.h*frac).toFixed(2); outerDir = 'column';
     inner = '<img src="'+escapeHtml(src)+'" alt="" style="width:100%;height:'+ph+'in;object-fit:cover;border-radius:0.06in;flex-shrink:0;"/>'+M;
   } else inner = M;
+  const logo = (P.logoPos && P.logoPos!=='off' && hasAccess('qrcBreederLogo')) ? safeImageSrc(qrcLogo()) : '';
+  const lgIn = ({s:.35,m:.45,l:.6})[P.size] || .45;
+  const corner = { tl:'top:0.06in;left:0.06in;', tr:'top:0.06in;right:0.06in;', bl:'bottom:0.06in;left:0.06in;', br:'bottom:0.06in;right:0.06in;' }[P.logoPos];
+  const logoHtml = (logo && corner) ? '<img src="'+escapeHtml(logo)+'" alt="" style="position:absolute;'+corner+'max-width:'+lgIn+'in;max-height:'+lgIn+'in;object-fit:contain;z-index:3;"/>' : '';
+  const locusHtml = P.f.locus ? '<div style="position:absolute;bottom:0.03in;'+(P.logoPos==='br'?'left':'right')+':0.08in;font-size:5.5pt;color:'+(bg?'#e8dfcc':'#888')+';z-index:3;font-family:Arial,sans-serif;">locusscales.com</div>' : '';
   const bgHtml = bg ? '<img src="'+escapeHtml(src)+'" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(0.5);z-index:0;"/>' : '';
   return '<div class="qrc" style="position:relative;overflow:hidden;width:'+Z.w+'in;height:'+Z.h+'in;box-sizing:border-box;border:1px dashed #999;border-radius:0.08in;background:#fff;font-family:Arial,sans-serif;">'+bgHtml+
-    '<div style="position:relative;z-index:1;width:100%;height:100%;box-sizing:border-box;padding:'+pad+'in;display:flex;flex-direction:'+outerDir+';gap:0.08in;align-items:stretch;">'+inner+'</div></div>';
+    '<div style="position:relative;z-index:1;width:100%;height:100%;box-sizing:border-box;padding:'+pad+'in;display:flex;flex-direction:'+outerDir+';gap:0.08in;align-items:stretch;">'+inner+'</div>'+logoHtml+locusHtml+'</div>';
 }
 function qrcPerPage(){
   const Z = QRC_SIZES[qrcPrefs.size] || QRC_SIZES.m, W = 7.9, H = 10.4, g = 0.08;
@@ -17220,6 +17268,21 @@ function qrcLayoutHtml(isEn){
     '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;">'+
       QRC_FIELDS.map(f=>'<label style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:15px;"><input type="checkbox" style="width:22px;height:22px;" '+(P.f[f.key]?'checked':'')+' onchange="setQrcField(\''+f.key+'\', this.checked)"/><span>'+(isEn?f.en:f.fr)+'</span></label>').join('')+
     '</div>'+
+    '<label style="display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--ink-dim);margin:8px 0;">🌐 '+(isEn?'My website (shown if « My website » is checked)':'Mon site web (affiché si « Mon site web » est coché)')+
+      '<input type="url" value="'+escapeHtml(P.website||qrcWebsite())+'" placeholder="monsite.com" onchange="setQrcWebsite(this.value);renderQrCardsModal();" style="font-size:16px;padding:10px;box-sizing:border-box;width:100%;"/></label>'+
+    (function(){
+      const ok = hasAccess('qrcBreederLogo'), lg = safeImageSrc(qrcLogo());
+      return '<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;">'+
+        '<div style="font-size:15px;margin-bottom:6px;">🖼️ '+(isEn?'My logo':'Mon logo')+' <span style="font-size:12px;color:var(--ink-dim);">'+(isEn?'(paid plans after the beta)':'(paliers payants après la bêta)')+'</span></div>'+
+        (!ok ? '<p style="font-size:14px;color:var(--ink-dim);margin:0;">'+(isEn?'Available with a paid plan.':'Offert avec un palier payant.')+'</p>' :
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">'+
+            (lg ? '<img src="'+escapeHtml(lg)+'" alt="" style="width:56px;height:56px;object-fit:contain;background:#fff;border-radius:8px;"/>' : '')+
+            '<button type="button" class="sc-btn" style="font-size:15px;padding:10px 12px;" onclick="pickQrcLogo()">'+(lg?(isEn?'Change':'Changer'):(isEn?'Add my logo':'Ajouter mon logo'))+'</button>'+
+            (lg ? '<button type="button" class="sc-btn" style="font-size:15px;padding:10px 12px;" onclick="removeQrcLogo()">'+(isEn?'Remove':'Retirer')+'</button>' : '')+
+          '</div>'+
+          (lg ? sel('logoPos', isEn?'Logo position':'Position du logo', [['off', isEn?'Hidden':'Caché'], ['tl', isEn?'Top left corner':'Coin haut gauche'], ['tr', isEn?'Top right corner':'Coin haut droite'], ['bl', isEn?'Bottom left corner':'Coin bas gauche'], ['br', isEn?'Bottom right corner':'Coin bas droite'], ['name', isEn?'Above the name':'Au-dessus du nom']]) : ''))+
+      '</div>';
+    })()+
     (warn ? '<p style="font-size:13px;color:var(--gold);margin:6px 0;">⚠ '+warn+'</p>' : '')+
     '<div style="font-size:13px;color:var(--ink-dim);margin:8px 0 4px;">'+(isEn?'Preview':'Aperçu')+(first?' — '+escapeHtml(snakeName(first)):'')+' · '+per+(isEn?' cards per letter sheet':' cartes par feuille Lettre')+'</div>'+
     (first ? '<div style="background:var(--bg-panel-2);border-radius:10px;padding:10px;overflow:hidden;"><div style="width:max-content;margin:0 auto;zoom:'+Math.min(1, 280/((QRC_SIZES[P.size]||QRC_SIZES.m).w*96)).toFixed(3)+';">'+qrcCardHtml(first, isEn)+'</div></div>' : '');
