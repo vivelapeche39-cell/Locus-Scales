@@ -2510,7 +2510,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.49';
+const APP_VERSION = '2026.09.01.6.52';
 try{ if(window.Sentry && window.Sentry.setTag) window.Sentry.setTag('app_version', APP_VERSION); }catch(e){} // v6.49 — version de l'app dans les rapports d'erreur
 (function checkForNewVersion(){
   try{
@@ -5901,6 +5901,43 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.52', date:'2026-12-15',
+    title:{ fr:'🃏 Cartes de collection : nouvelles attaques et attaques bonus', en:'🃏 Collectible cards: new attacks and bonus attacks' },
+    changes:{
+      fr:[ '🃏 6 nouvelles attaques pour tout le monde : Mode roche, Coup raté, Périscope, Gros souffle, Thermorégulation, Erreur de doigt.',
+           '🏆 7 attaques bonus à débloquer avec tes trophées : Broyeur à souris (10 repas d\'affilée), Caprice de température, Mue en confettis, Éclat irisé, La bombe, Vide-portefeuille, Het mystère. Une attaque verrouillée montre 🔒 et le trophée à obtenir.',
+           '6 nouvelles faiblesses, dont la souris un peu froide, le bol d\'eau tout propre et le vétérinaire.',
+           'Gratuit.' ],
+      en:[ '🃏 6 new attacks for everyone: Pet Rock Mode, Missed Strike, Periscope, Fake Out Hiss, Thermoregulate, Finger Mistake.',
+           '🏆 7 bonus attacks to unlock with your trophies: Garbage Disposal (10 meals in a row), Wrong Temp Tantrum, Shed Explosion, Iridescent Flex, The Poop Bomb, Wallet Drain, Mystery Het. A locked attack shows 🔒 and the trophy to earn.',
+           '6 new weaknesses, including slightly cold rodents, a freshly cleaned water bowl and the vet.',
+           'Free.' ]
+    }
+  },
+  { version:'6.51', date:'2026-12-15',
+    title:{ fr:'🃏 Cartes de collection : plus de détails', en:'🃏 Collectible cards: more detail' },
+    changes:{
+      fr:[ '🃏 Cadre plus travaillé : motif d\'écailles, coins ornés, reflet nacré, photo encadrée de rivets, attaques dans des panneaux.',
+           'Plus l\'animal est rare (Commun → Super), plus le reflet du cadre brille.',
+           'Gratuit.' ],
+      en:[ '🃏 Richer frame: scale pattern, ornate corners, pearly shine, riveted photo frame, attacks in panels.',
+           'The rarer the animal (Common → Super), the brighter the frame shines.',
+           'Free.' ]
+    }
+  },
+  { version:'6.50', date:'2026-12-15',
+    title:{ fr:'🃏 Cartes de collection', en:'🃏 Collectible cards' },
+    changes:{
+      fr:[ '🃏 Nouveau sur chaque fiche (section Photos) : « Carte de collection ». Une carte à collectionner avec la photo de ton animal, 2 attaques au choix et une faiblesse.',
+           'Les chiffres viennent de sa vraie fiche : SCALES = son dernier poids en grammes, Grève de la faim = son plus long jeûne en jours, Mue parfaite = ses mues complètes, et plus. La rareté vient de sa génétique (Commun, Het, Visuel, Combo, Super).',
+           'Tes choix restent sur la fiche, synchronisés entre tes appareils. Partage ou télécharge la carte en image. D\'autres attaques vont s\'ajouter avec le temps.',
+           'Gratuit.' ],
+      en:[ '🃏 New on every record (Photos section): « Collectible card ». A trading card with your animal\'s photo, 2 attacks of your choice and a weakness.',
+           'The numbers come from its real records: SCALES = its latest weight in grams, Hunger Strike = its longest fast in days, Perfect Shed = its complete sheds, and more. Rarity comes from its genetics (Common, Het, Visual, Combo, Super).',
+           'Your choices stay on the record, synced across your devices. Share or download the card as an image. More attacks will be added over time.',
+           'Free.' ]
+    }
+  },
   { version:'6.49', date:'2026-12-14',
     title:{ fr:'🛠 Rapports d\'erreur automatiques', en:'🛠 Automatic error reports' },
     changes:{
@@ -16161,6 +16198,373 @@ function shareShareImage(){
   });
 }
 
+// ==================== v6.50 — Carte de collection (demande d'Alex, 15 déc 2026 — gratuit pour tous) ====================
+// Une carte à collectionner pour chaque animal, avec SON modèle à nous (cadre doré LOCUS — aucune copie d'un jeu existant) :
+// photo de l'animal, « SCALES » = son dernier poids en grammes, 2 attaques choisies dans une liste (jamais de texte libre),
+// dont la force vient des VRAIES données de la fiche (plus long jeûne, repas, mues complètes, poids…), une faiblesse,
+// et une rareté tirée de la génétique. Réglages enregistrés sur la fiche (s.tradingCard, colonne snakes.trading_card,
+// migrée et vérifiée le 15 déc). Tout est dessiné dans le téléphone (canvas) : rien n'est envoyé au serveur.
+// Pour ajouter une attaque : une entrée de plus dans CARD_ATTACKS (FR + EN), rien d'autre à toucher.
+function cardEvents(s){ return ((s.health && s.health.events) || []).filter(e=>e && e.date).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))); }
+function cardDaysBetween(d1, d2){ const a = new Date(d1+'T00:00:00').getTime(), b = new Date(d2+'T00:00:00').getTime(); return (isNaN(a)||isNaN(b)) ? 0 : Math.max(0, Math.round((b-a)/86400000)); }
+function cardWeights(s){ return ((s.health && s.health.weights) || []).filter(w=>w && w.date && !isNaN(Number(w.value)) && Number(w.value)>0).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))); }
+function cardLongestFast(s){ // plus long jeûne qui contient au moins un refus : du dernier repas (ou du 1er refus) au repas suivant (ou à aujourd'hui)
+  let lastFed = null, start = null, best = 0;
+  cardEvents(s).forEach(e=>{
+    if(e.type==='refused' || e.type==='refused_shed'){ if(start===null) start = lastFed || e.date; }
+    else if(e.type==='fed'){ if(start!==null){ best = Math.max(best, cardDaysBetween(start, e.date)); start = null; } lastFed = e.date; }
+  });
+  if(start!==null) best = Math.max(best, cardDaysBetween(start, localTodayStr()));
+  return best;
+}
+function cardAgeMonths(s){
+  if(!s.birthDate) return null;
+  const d = cardDaysBetween(String(s.birthDate).slice(0,10), localTodayStr());
+  return d>0 ? Math.floor(d/30.44) : null;
+}
+const CARD_ATTACKS = [
+  { id:'hunger_strike', icon:'🍽️', fr:'Grève de la faim', en:'Hunger Strike',
+    val:s=>cardLongestFast(s),
+    dfr:n=>n ? 'A boudé son souper pendant '+n+' jours d\'affilée. La patience du gardien : à zéro.' : 'N\'a jamais boudé un repas. Pour l\'instant.',
+    den:n=>n ? 'Turned down dinner for '+n+' days straight. Keeper\'s patience: gone.' : 'Never skipped a meal. So far.' },
+  { id:'bottomless', icon:'🐭', fr:'Ventre sans fond', en:'Bottomless Belly',
+    val:s=>cardEvents(s).filter(e=>e.type==='fed').length,
+    dfr:n=>n+' repas avalés. En redemande encore.', den:n=>n+' meals swallowed. Still asking for more.' },
+  { id:'perfect_shed', icon:'✨', fr:'Mue parfaite', en:'Perfect Shed',
+    val:s=>cardEvents(s).filter(e=>e.type==='shed' && e.quality==='complete').length,
+    dfr:n=>n+' mue(s) en un seul morceau. Yeux et bout de queue compris.', den:n=>n+' shed(s) in one piece. Eye caps and tail tip included.' },
+  { id:'heavyweight', icon:'💪', fr:'Étreinte poids lourd', en:'Heavyweight Squeeze',
+    val:s=>{ const w = cardWeights(s); return w.length ? Math.round(Number(w[w.length-1].value)/10) : 0; },
+    dfr:n=>'Serre avec tout son poids. Plus il pèse, plus ça frappe.', den:n=>'Squeezes with its whole weight. The heavier, the harder.' },
+  { id:'growth_spurt', icon:'📈', fr:'Poussée de croissance', en:'Growth Spurt',
+    val:s=>{ const w = cardWeights(s); return w.length>1 ? Math.max(0, Math.round(Number(w[w.length-1].value)-Number(w[0].value))) : 0; },
+    dfr:n=>'A pris '+n+' g depuis sa première pesée.', den:n=>'Gained '+n+' g since its first weigh-in.' },
+  { id:'defensive_ball', icon:'🛡️', fr:'Boule défensive', en:'Defensive Ball',
+    val:s=>{ const m = cardAgeMonths(s); return m!=null ? m : 30; },
+    dfr:n=>'Se roule en boule et cache sa tête. '+n+' mois d\'entraînement.', den:n=>'Rolls into a ball and hides its head. '+n+' months of practice.' },
+  { id:'cuteness', icon:'💛', fr:'Mignonnerie extrême', en:'Cuteness Overload', val:s=>Infinity,
+    dfr:n=>'L\'adversaire ne peut plus attaquer : il est trop occupé à dire « awww ».', den:n=>'The opponent can\'t attack: too busy saying "awww".' },
+  { id:'escape_artist', icon:'🔓', fr:'Roi de l\'évasion', en:'Escape Artist', val:s=>50,
+    dfr:n=>'A trouvé un trou dans le couvercle. Encore.', den:n=>'Found a gap in the lid. Again.' },
+  { id:'unblinking', icon:'👁️', fr:'Regard sans paupières', en:'Unblinking Stare', val:s=>40,
+    dfr:n=>'Ne cligne jamais des yeux : il n\'a pas de paupières.', den:n=>'Never blinks: it has no eyelids.' },
+  { id:'jackpot', icon:'🧬', fr:'Gros lot génétique', en:'Genetic Jackpot',
+    val:s=>Object.keys(s.genes||{}).filter(gid=>GENES.some(g=>g.id===gid)).length*25,
+    dfr:n=>'Chaque gène compte. Même les hets cachés.', den:n=>'Every gene counts. Even the hidden hets.' },
+  // v6.52 — idées d'Alex (liste de Gemini, triée : « Wobble Dance » écartée, le wobble est un vrai trouble neurologique)
+  { id:'pet_rock', icon:'🪨', fr:'Mode roche', en:'Pet Rock Mode', val:s=>0,
+    dfr:n=>'Ne bouge plus d\'un poil pendant 3 semaines. L\'adversaire s\'endort.', den:n=>'Does absolutely nothing for 3 weeks. The opponent falls asleep.' },
+  { id:'missed_strike', icon:'🎯', fr:'Coup raté', en:'Missed Strike', val:s=>10,
+    dfr:n=>'Attaque l\'air chaud à 3 pouces de la souris. Puis va se cacher, gêné.', den:n=>'Strikes the warm air 3 inches left of the thawed rodent. Then hides, embarrassed.' },
+  { id:'periscope', icon:'🔭', fr:'Périscope', en:'Periscope', val:s=>0,
+    dfr:n=>'Lève la tête bien droite pour surveiller la pièce. Menace réelle : zéro.', den:n=>'Sticks its head straight up to watch the room. Actual threat: zero.' },
+  { id:'fake_hiss', icon:'💨', fr:'Gros souffle', en:'Fake Out Hiss', val:s=>10,
+    dfr:n=>'Souffle fort pour avoir l\'air dur, puis file dans sa cachette.', den:n=>'Puffs a scary hiss to look tough, then retreats into its hide.' },
+  { id:'thermoregulate', icon:'🌡️', fr:'Thermorégulation', en:'Thermoregulate', val:s=>'+20',
+    dfr:n=>'Passe du côté chaud au côté frais. Ignore complètement l\'adversaire.', den:n=>'Moves from the warm side to the cool side. Completely ignores the opponent.' },
+  { id:'finger_mistake', icon:'🖐️', fr:'Erreur de doigt', en:'Finger Mistake', val:s=>20,
+    dfr:n=>'Confond la main chaude du gardien avec un rat. Aucun dégât, panique maximale.', den:n=>'Mistakes the keeper\'s warm hand for a rat. No damage, maximum panic.' },
+  // Attaques bonus : débloquées par un trophée GRATUIT de la collection (jamais un trophée de palier payant)
+  { id:'garbage_disposal', icon:'🗑️', fr:'Broyeur à souris', en:'Garbage Disposal', trophy:'streak_10',
+    val:s=>{ try{ return mealStreakInfo(s).best; }catch(e){ return 0; } },
+    dfr:n=>n+' repas d\'affilée sans un seul refus. La souris n\'a pas touché le sol.', den:n=>n+' meals in a row without a single refusal. The rodent never touched the ground.' },
+  { id:'wrong_temp', icon:'🥶', fr:'Caprice de température', en:'Wrong Temp Tantrum', trophy:'strike_90',
+    val:s=>cardEvents(s).filter(e=>e.type==='refused' || e.type==='refused_shed').length,
+    dfr:n=>n+' refus au compteur. La souris était un degré trop froide.', den:n=>n+' refusals on record. The rodent was one degree too cold.' },
+  { id:'shed_explosion', icon:'🎉', fr:'Mue en confettis', en:'Shed Explosion', trophy:'shed_10',
+    val:s=>cardEvents(s).filter(e=>e.type==='shed' && (e.quality==='pieces' || e.quality==='incomplete')).length,
+    dfr:n=>n+' mue(s) en morceaux, partout dans le bac et dans le bol d\'eau.', den:n=>n+' shed(s) in pieces, all over the tub and in the water bowl.' },
+  { id:'iridescent', icon:'🌈', fr:'Éclat irisé', en:'Iridescent Flex', trophy:'shed_complete10', val:s=>30,
+    dfr:n=>'Aveugle l\'adversaire avec ses écailles toutes neuves sous la lumière.', den:n=>'Blinds the opponent with freshly shed, shiny scales under the light.' },
+  { id:'poop_bomb', icon:'💩', fr:'La bombe', en:'The Poop Bomb', trophy:'maint_10',
+    val:s=>((s.health && s.health.defecations) || []).length,
+    dfr:n=>'Attend le bac tout propre pour frapper. '+n+' fois au compteur. Coup critique.', den:n=>'Waits for the freshly cleaned tub to strike. '+n+' times on record. Critical hit.' },
+  { id:'wallet_drain', icon:'💸', fr:'Vide-portefeuille', en:'Wallet Drain', trophy:'own_visual_recessive',
+    val:s=>{ try{ return savedSnakes.filter(isActiveSnake).length*10; }catch(e){ return 10; } },
+    dfr:n=>'Convainc le gardien d\'acheter « juste un autre » morph. Collection : '+Math.round(n/10)+' animaux.', den:n=>'Convinces the keeper to buy "just one more" morph. Collection: '+Math.round(n/10)+' animals.' },
+  { id:'mystery_het', icon:'❓', fr:'Het mystère', en:'Mystery Het', trophy:'hatch_1',
+    val:s=>Object.keys(s.genes||{}).filter(gid=>{ const g = GENES.find(x=>x.id===gid); if(!g) return false; const nn = normalizeGeneEntry(s.genes[gid]); return nn.possible || (g.type==='recessive' && nn.status==='het'); }).length*20,
+    dfr:n=>'Porte peut-être un gène récessif caché. Peut-être pas. Réponse dans 3 ans.', den:n=>'Might carry a hidden recessive gene. Might not. Find out in 3 years.' }
+];
+const CARD_WEAKNESSES = [
+  { id:'vacuum', icon:'🧹', fr:'L\'aspirateur', en:'The vacuum' },
+  { id:'cold_floor', icon:'❄️', fr:'Les planchers froids', en:'Cold floors' },
+  { id:'new_tub', icon:'📦', fr:'Un nouveau bac', en:'A new tub' },
+  { id:'after_meal', icon:'🙅', fr:'Être manipulé après le repas', en:'Handling after a meal' },
+  { id:'blue_phase', icon:'🔵', fr:'La phase bleue', en:'Blue phase' },
+  { id:'cold_rodent', icon:'🐭', fr:'Une souris un peu froide', en:'Slightly cold rodents' }, // v6.52
+  { id:'clean_bowl', icon:'💧', fr:'Un bol d\'eau tout propre', en:'A freshly cleaned water bowl' },
+  { id:'shadows', icon:'👤', fr:'Les ombres qui bougent', en:'Moving shadows' },
+  { id:'paper_towel', icon:'🧻', fr:'L\'essuie-tout blanc', en:'White paper towels' },
+  { id:'low_humidity', icon:'🏜️', fr:'L\'air trop sec', en:'Low humidity' },
+  { id:'vet', icon:'🩺', fr:'Le vétérinaire', en:'The vet' }
+];
+function cardRarity(s){ // même lecture que summarizeGenes : super > combo (3+ visuels) > visuel > het > commune
+  let sup = 0, vis = 0, het = 0;
+  Object.keys(s.genes||{}).forEach(gid=>{
+    if(isFreewayKey(gid)) return;
+    const g = GENES.find(x=>x.id===gid); if(!g) return;
+    const norm = normalizeGeneEntry(s.genes[gid]);
+    if(norm.possible) return;
+    if(g.type==='recessive' && norm.status==='het'){ het++; return; }
+    if(g.type!=='recessive' && g.type!=='unknown' && norm.status==='homo'){ sup++; return; }
+    vis++;
+  });
+  if(sup) return { id:'super', fr:'Super', en:'Super', color:'#e8c25a', sym:'★' };
+  if(vis>=3) return { id:'combo', fr:'Combo', en:'Combo', color:'#d98b5f', sym:'◆' };
+  if(vis) return { id:'visual', fr:'Visuel', en:'Visual', color:'#9fb6d9', sym:'●' };
+  if(het) return { id:'het', fr:'Het', en:'Het', color:'#a7b08c', sym:'◐' };
+  return { id:'common', fr:'Commun', en:'Common', color:'#b8a98c', sym:'○' };
+}
+function cardSettings(s){
+  const c = (s.tradingCard && typeof s.tradingCard==='object') ? s.tradingCard : {};
+  const ids = CARD_ATTACKS.map(a=>a.id);
+  const atk = Array.isArray(c.attacks) ? c.attacks.filter(x=>ids.includes(x)).slice(0,2) : [];
+  if(atk.length<1) atk.push('hunger_strike');
+  if(atk.length<2) atk.push(atk[0]==='defensive_ball' ? 'hunger_strike' : 'defensive_ball');
+  const weak = CARD_WEAKNESSES.some(w=>w.id===c.weakness) ? c.weakness : 'vacuum';
+  const photos = s.photos || [];
+  const ph = photos.find(p=>p && p.id && p.id===c.photoId) || photos[photos.length-1] || null;
+  return { attacks:atk, weakness:weak, photo:ph };
+}
+var tcardState = { snakeId:null };
+function openTradingCardModal(id){
+  const s = savedSnakes.find(x=>x.id===id); if(!s) return;
+  ensureSnakeMeta(s);
+  tcardState.snakeId = id;
+  const isEn = currentLang==='en';
+  const cfg = cardSettings(s);
+  const sel = 'font-size:16px;padding:8px 10px;background:var(--bg-panel-2);border:1px solid var(--line);border-radius:8px;color:var(--ink);width:100%;margin-top:4px;';
+  // v6.52 — attaques bonus : débloquées par un trophée gratuit ; verrouillées = visibles avec 🔒 et le trophée à obtenir
+  let doneSteps = {};
+  try{ computeMilestones().forEach(st=>{ doneSteps[st.id] = st; }); }catch(e){ doneSteps = {}; }
+  const unlocked = a=>!a.trophy || !!(doneSteps[a.trophy] && doneSteps[a.trophy].done);
+  const lockedCount = CARD_ATTACKS.filter(a=>!unlocked(a)).length;
+  const atkOpts = cur=>CARD_ATTACKS.map(a=>{
+    if(!unlocked(a) && a.id!==cur){ const st = doneSteps[a.trophy]; return '<option value="'+a.id+'" disabled>🔒 '+escapeHtml(isEn?a.en:a.fr)+' — '+escapeHtml(st ? (st.title+(st.desc?' : '+st.desc:'')) : (isEn?'trophy':'trophée'))+'</option>'; }
+    const n = a.val(s); return '<option value="'+a.id+'"'+(a.id===cur?' selected':'')+'>'+a.icon+' '+escapeHtml(isEn?a.en:a.fr)+' ('+(n===Infinity?'∞':n)+')</option>'; }).join('');
+  const thumbs = (s.photos||[]).map(p=>'<img src="'+escapeHtml(photoSrc(p))+'" onclick="setTradingCardPhoto(\''+escapeHtml(String(p.id||''))+'\')" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid '+(cfg.photo && p.id===cfg.photo.id?'var(--gold)':'var(--line)')+';"/>').join('');
+  const body =
+    '<p style="font-size:13px;color:var(--ink-dim);margin:0 0 10px;">'+(isEn
+      ? 'A collectible card for this animal. The numbers come from its own records: longest fast, meals, complete sheds, weight. Everything stays on your device.'
+      : 'Une carte à collectionner pour cet animal. Les chiffres viennent de sa propre fiche : plus long jeûne, repas, mues complètes, poids. Tout reste sur ton appareil.')+'</p>'+
+    ((s.photos||[]).length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">'+thumbs+'</div>'
+      : '<p style="font-size:13px;color:var(--gold);margin:0 0 10px;">📷 '+(isEn?'Add a photo on the record to put it on the card.':'Ajoute une photo sur la fiche pour la mettre sur la carte.')+'</p>')+
+    '<label style="display:block;font-size:14px;margin-bottom:8px;">'+(isEn?'Attack 1':'Attaque 1')+'<select id="tcard-atk-0" style="'+sel+'" onchange="setTradingCardOpt()">'+atkOpts(cfg.attacks[0])+'</select></label>'+
+    '<label style="display:block;font-size:14px;margin-bottom:8px;">'+(isEn?'Attack 2':'Attaque 2')+'<select id="tcard-atk-1" style="'+sel+'" onchange="setTradingCardOpt()">'+atkOpts(cfg.attacks[1])+'</select></label>'+
+    (lockedCount ? '<p style="font-size:13px;color:var(--ink-dim);margin:0 0 8px;">🔒 '+(isEn ? lockedCount+' bonus attack(s) to unlock with your trophies (☰ › Statistics › Trophies).' : lockedCount+' attaque(s) bonus à débloquer avec tes trophées (☰ › Statistiques › Trophées).')+'</p>' : '')+
+    '<label style="display:block;font-size:14px;margin-bottom:10px;">'+(isEn?'Weakness':'Faiblesse')+'<select id="tcard-weak" style="'+sel+'" onchange="setTradingCardOpt()">'+
+      CARD_WEAKNESSES.map(w=>'<option value="'+w.id+'"'+(w.id===cfg.weakness?' selected':'')+'>'+w.icon+' '+escapeHtml(isEn?w.en:w.fr)+'</option>').join('')+'</select></label>'+
+    '<canvas id="tcard-canvas" style="width:100%;max-width:420px;height:auto;display:block;margin:0 auto;border-radius:14px;"></canvas>'+
+    '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">'+
+      '<button class="save-btn" style="flex:1;" onclick="shareTradingCard()">📤 '+(isEn?'Share':'Partager')+'</button>'+
+      '<button class="sc-btn" style="flex:1;" onclick="downloadTradingCard()">⬇️ '+(isEn?'Download':'Télécharger')+'</button>'+
+    '</div>';
+  showQuickModal('🃏 '+(isEn?'Collectible card':'Carte de collection'), body);
+  ensureShareLogo(drawTradingCard);
+  drawTradingCard();
+}
+function saveTradingCardSettings(s, patch){
+  const cfg = cardSettings(s);
+  s.tradingCard = Object.assign({ attacks:cfg.attacks, weakness:cfg.weakness, photoId:cfg.photo?cfg.photo.id:null }, s.tradingCard||{}, patch);
+  s.updatedAt = Date.now();
+  storage.save(savedSnakes);
+}
+function setTradingCardOpt(){
+  const s = savedSnakes.find(x=>x.id===tcardState.snakeId); if(!s) return;
+  const a0 = document.getElementById('tcard-atk-0'), a1 = document.getElementById('tcard-atk-1'), wk = document.getElementById('tcard-weak');
+  saveTradingCardSettings(s, { attacks:[a0?a0.value:'hunger_strike', a1?a1.value:'defensive_ball'], weakness: wk?wk.value:'vacuum' });
+  drawTradingCard();
+}
+function setTradingCardPhoto(pid){
+  const s = savedSnakes.find(x=>x.id===tcardState.snakeId); if(!s) return;
+  saveTradingCardSettings(s, { photoId: pid||null });
+  openTradingCardModal(s.id);
+}
+function drawTradingCard(){
+  const canvas = document.getElementById('tcard-canvas'); if(!canvas) return;
+  const s = savedSnakes.find(x=>x.id===tcardState.snakeId); if(!s) return;
+  const cfg = cardSettings(s);
+  const src = cfg.photo ? (sharePhotoSrc(cfg.photo) || photoSrc(cfg.photo)) : null;
+  (src ? loadImageAsync(src).catch(()=>null) : Promise.resolve(null)).then(img=>renderTradingCardCanvas(canvas, img, s, cfg));
+}
+function cardRoundRect(ctx, x, y, w, h, r){
+  ctx.beginPath(); ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r); ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath();
+}
+function tcardWrap(ctx, text, maxW, maxLines){
+  const words = String(text||'').split(/\s+/), lines = []; let cur = '';
+  words.forEach(wd=>{ const tryLine = cur ? cur+' '+wd : wd; if(ctx.measureText(tryLine).width > maxW && cur){ lines.push(cur); cur = wd; } else cur = tryLine; });
+  if(cur) lines.push(cur);
+  if(lines.length > maxLines){ const kept = lines.slice(0, maxLines); let last = kept[maxLines-1]; while(last.length>1 && ctx.measureText(last+'…').width>maxW) last = last.slice(0,-1); kept[maxLines-1] = last+'…'; return kept; }
+  return lines;
+}
+function cardFit(ctx, text, maxW, size, weight, font){ let sz = size; do { ctx.font = weight+' '+sz+'px '+font; } while(ctx.measureText(text).width > maxW && --sz > 14); return sz; }
+function tcardScales(ctx, x, y, w, h, size, color){ // v6.51 — motif d'écailles en écailles de poisson (rangées décalées)
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.strokeStyle = color; ctx.lineWidth = 1.4;
+  const rowH = size*0.55;
+  for(let r=0, yy=y-size; yy<y+h+size; r++, yy+=rowH){
+    const off = (r%2) ? size/2 : 0;
+    for(let xx=x-size+off; xx<x+w+size; xx+=size){ ctx.beginPath(); ctx.arc(xx, yy, size/2, 0.15*Math.PI, 0.85*Math.PI); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+function tcardCorner(ctx, cx, cy, sx, sy, col){ // ornement de coin : losange + deux volutes, orienté par sx/sy (±1)
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(sx, sy);
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(9, 0); ctx.lineTo(0, 9); ctx.lineTo(-9, 0); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(12, 0); ctx.bezierCurveTo(28, 0, 34, 10, 46, 4); ctx.bezierCurveTo(52, 1, 54, -6, 48, -8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, 12); ctx.bezierCurveTo(0, 28, 10, 34, 4, 46); ctx.bezierCurveTo(1, 52, -6, 54, -8, 48); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI*2); ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.restore();
+}
+function tcardRivet(ctx, x, y){
+  const g = ctx.createRadialGradient(x-2, y-2, 1, x, y, 7);
+  g.addColorStop(0, '#fff3c8'); g.addColorStop(.5, '#c9973e'); g.addColorStop(1, '#5e4116');
+  ctx.beginPath(); ctx.arc(x, y, 6.5, 0, Math.PI*2); ctx.fillStyle = g; ctx.fill();
+}
+function renderTradingCardCanvas(canvas, img, s, cfg){
+  const isEn = currentLang==='en';
+  const W = 750, H = 1050, font = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  const rar = cardRarity(s);
+  const foil = { common:.08, het:.16, visual:.24, combo:.36, super:.58 }[rar.id] || .15; // plus rare = reflet plus fort
+  // 1) cadre doré métallique + motif d'écailles en relief
+  const gold = ctx.createLinearGradient(0, 0, W, H);
+  gold.addColorStop(0, '#7a5520'); gold.addColorStop(.2, '#d9b866'); gold.addColorStop(.38, '#fbe9b0'); gold.addColorStop(.55, '#b4853a'); gold.addColorStop(.75, '#efd38c'); gold.addColorStop(1, '#7a5520');
+  cardRoundRect(ctx, 0, 0, W, H, 40); ctx.fillStyle = gold; ctx.fill();
+  ctx.save(); cardRoundRect(ctx, 0, 0, W, H, 40); ctx.clip(); tcardScales(ctx, 0, 0, W, H, 30, 'rgba(90,60,20,.35)'); ctx.restore();
+  // reflet holographique (nacre) — intensité selon la rareté
+  ctx.save(); cardRoundRect(ctx, 0, 0, W, H, 40); ctx.clip();
+  const holo = ctx.createLinearGradient(0, H*0.1, W, H*0.9);
+  ['rgba(255,255,255,0)','rgba(255,240,200,'+foil+')','rgba(190,230,255,'+(foil*.8)+')','rgba(255,200,230,'+(foil*.7)+')','rgba(255,255,255,0)'].forEach((c, i, arr)=>holo.addColorStop(i/(arr.length-1), c));
+  ctx.fillStyle = holo; ctx.fillRect(0, 0, W, H); ctx.restore();
+  // biseau : ligne sombre gravée + ligne claire
+  cardRoundRect(ctx, 12, 12, W-24, H-24, 32); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(70,45,12,.75)'; ctx.stroke();
+  cardRoundRect(ctx, 15, 15, W-30, H-30, 30); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,245,210,.75)'; ctx.stroke();
+  // 2) panneau intérieur sombre, avec écailles très discrètes et halo
+  cardRoundRect(ctx, 24, 24, W-48, H-48, 24); ctx.fillStyle = '#140e09'; ctx.fill();
+  ctx.save(); cardRoundRect(ctx, 24, 24, W-48, H-48, 24); ctx.clip();
+  tcardScales(ctx, 24, 24, W-48, H-48, 26, 'rgba(201,151,62,.07)');
+  const glow = ctx.createRadialGradient(W/2, 380, 30, W/2, 380, 640);
+  glow.addColorStop(0, 'rgba(201,151,62,.22)'); glow.addColorStop(1, 'rgba(201,151,62,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H); ctx.restore();
+  cardRoundRect(ctx, 30, 30, W-60, H-60, 20); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(216,187,114,.45)'; ctx.stroke();
+  // coins ornés
+  const oc = 'rgba(232,201,126,.9)';
+  tcardCorner(ctx, 44, 44, 1, 1, oc); tcardCorner(ctx, W-44, 44, -1, 1, oc); tcardCorner(ctx, 44, H-44, 1, -1, oc); tcardCorner(ctx, W-44, H-44, -1, -1, oc);
+  // 3) plaque du nom
+  const plate = (x, y, w, h)=>{
+    const g = ctx.createLinearGradient(0, y, 0, y+h); g.addColorStop(0, 'rgba(255,235,180,.10)'); g.addColorStop(1, 'rgba(0,0,0,.25)');
+    cardRoundRect(ctx, x, y, w, h, 14); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(216,187,114,.55)'; ctx.stroke();
+  };
+  plate(74, 52, W-148, 104);
+  const w = cardWeights(s), hp = w.length ? Math.round(Number(w[w.length-1].value)) : null;
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'right';
+  ctx.font = '700 20px '+font; ctx.fillStyle = '#d8bb72'; ctx.fillText('SCALES', W-92, 102);
+  const scW = ctx.measureText('SCALES').width;
+  ctx.font = '800 46px '+font; ctx.fillStyle = '#f3e3b0';
+  const hpTxt = hp!=null ? String(hp) : '?';
+  ctx.fillText(hpTxt, W-100-scW, 104);
+  const hpW = ctx.measureText(hpTxt).width;
+  ctx.textAlign = 'left';
+  const nm = snakeName(s) || (isEn?'No name':'Sans nom');
+  cardFit(ctx, nm, W-92-hpW-scW-130, 46, '800', font);
+  ctx.fillStyle = '#f5ecd8'; ctx.fillText(nm, 94, 104);
+  const sexSym = s.sex==='male' ? '♂' : s.sex==='female' ? '♀' : '';
+  const genes = summarizeGenes(s.genes||{});
+  cardFit(ctx, genes, W-240, 24, '600', font);
+  ctx.fillStyle = '#cdb98f'; ctx.fillText(genes, 94, 140);
+  if(sexSym){ ctx.textAlign = 'right'; ctx.font = '700 40px '+font; ctx.fillStyle = s.sex==='male' ? '#9fc3e8' : '#e8a6b8'; ctx.fillText(sexSym, W-92, 146); ctx.textAlign = 'left'; }
+  // 4) fenêtre photo : double cadre doré + rivets
+  const px = 60, py = 178, pw = W-120, ph = 380;
+  cardRoundRect(ctx, px-12, py-12, pw+24, ph+24, 20); ctx.fillStyle = gold; ctx.fill();
+  cardRoundRect(ctx, px-12, py-12, pw+24, ph+24, 20); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(70,45,12,.8)'; ctx.stroke();
+  cardRoundRect(ctx, px-4, py-4, pw+8, ph+8, 14); ctx.fillStyle = '#2a1d10'; ctx.fill();
+  ctx.save(); cardRoundRect(ctx, px, py, pw, ph, 11); ctx.clip();
+  if(img){ const sc = Math.max(pw/img.width, ph/img.height); const dw = img.width*sc, dh = img.height*sc; ctx.drawImage(img, px+(pw-dw)/2, py+(ph-dh)/2, dw, dh); }
+  else { ctx.fillStyle = '#211810'; ctx.fillRect(px, py, pw, ph); ctx.font = '120px '+font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🐍', W/2, py+ph/2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
+  const vig = ctx.createRadialGradient(W/2, py+ph/2, ph*0.35, W/2, py+ph/2, ph*0.95); vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,.35)');
+  ctx.fillStyle = vig; ctx.fillRect(px, py, pw, ph);
+  ctx.restore();
+  [[px-2, py-2],[px+pw+2, py-2],[px-2, py+ph+2],[px+pw+2, py+ph+2]].forEach(([rx, ry])=>tcardRivet(ctx, rx, ry));
+  // 5) ruban de rareté + âge
+  const months = cardAgeMonths(s);
+  const ageTxt = months==null ? '' : (months>=24 ? (Math.floor(months/12)+(isEn?' YEARS':' ANS')) : (months+(isEn?' MONTHS':' MOIS')));
+  const rarTxt = rar.sym+' '+(isEn?rar.en:rar.fr).toUpperCase()+(ageTxt ? '  ·  '+ageTxt : '');
+  ctx.font = '800 22px '+font;
+  const rw = ctx.measureText(rarTxt).width+44;
+  const ry0 = py+ph-4;
+  cardRoundRect(ctx, W/2-rw/2, ry0, rw, 42, 21); ctx.fillStyle = '#140e09'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = rar.color; ctx.stroke();
+  ctx.fillStyle = rar.color; ctx.textAlign = 'center'; ctx.fillText(rarTxt, W/2, ry0+29); ctx.textAlign = 'left';
+  // 6) attaques dans des panneaux
+  let y = py+ph+62;
+  cfg.attacks.forEach((aid)=>{
+    const a = CARD_ATTACKS.find(x=>x.id===aid) || CARD_ATTACKS[0];
+    const n = a.val(s);
+    const bh = 124;
+    const pg = ctx.createLinearGradient(0, y, 0, y+bh); pg.addColorStop(0, 'rgba(255,235,180,.07)'); pg.addColorStop(1, 'rgba(0,0,0,.18)');
+    cardRoundRect(ctx, 48, y, W-96, bh, 16); ctx.fillStyle = pg; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(216,187,114,.40)'; ctx.stroke();
+    const cy = y+bh/2;
+    const ring = ctx.createLinearGradient(52, cy-34, 112, cy+34); ring.addColorStop(0, '#f6dc97'); ring.addColorStop(1, '#8a6424');
+    ctx.beginPath(); ctx.arc(88, cy, 34, 0, Math.PI*2); ctx.fillStyle = ring; ctx.fill();
+    ctx.beginPath(); ctx.arc(88, cy, 29, 0, Math.PI*2); ctx.fillStyle = '#1f160d'; ctx.fill();
+    ctx.font = '32px '+font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(a.icon, 88, cy+2); ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'right'; ctx.font = '800 54px '+font; ctx.fillStyle = '#f3e3b0';
+    const nTxt = n===Infinity ? '∞' : String(n);
+    ctx.fillText(nTxt, W-70, cy+19);
+    const nW = ctx.measureText(nTxt).width;
+    ctx.textAlign = 'left';
+    const aName = isEn ? a.en : a.fr;
+    cardFit(ctx, aName, W-140-70-nW-30, 30, '800', font);
+    ctx.fillStyle = '#f5ecd8'; ctx.fillText(aName, 136, y+42);
+    ctx.font = '500 20px '+font; ctx.fillStyle = '#cbbd9f';
+    tcardWrap(ctx, isEn ? a.den(n) : a.dfr(n), W-136-70-nW-24, 2).forEach((ln, k)=>ctx.fillText(ln, 136, y+72+k*25));
+    y += bh+14;
+  });
+  // 7) pied : faiblesse + mini-marque LOCUS
+  const wk = CARD_WEAKNESSES.find(x=>x.id===cfg.weakness) || CARD_WEAKNESSES[0];
+  const fy = H-112;
+  plate(74, fy, W-148, 66);
+  ctx.font = '600 17px '+font; ctx.fillStyle = '#a8977a'; ctx.fillText(isEn?'Weakness':'Faiblesse', 94, fy+26);
+  const wTxt = wk.icon+' '+(isEn?wk.en:wk.fr);
+  cardFit(ctx, wTxt, 300, 21, '700', font); ctx.fillStyle = '#e6d6b2'; ctx.fillText(wTxt, 94, fy+52);
+  ctx.textAlign = 'right'; ctx.font = '700 22px Georgia,serif'; ctx.fillStyle = '#d8b25a'; ctx.fillText('LOCUS Scales', W-94, fy+32);
+  const lw = ctx.measureText('LOCUS Scales').width;
+  if(shareLogoImg && shareLogoImg.complete && !shareLogoImg.failed && shareLogoImg.naturalWidth){ try{ ctx.drawImage(shareLogoImg, W-94-lw-42, fy+12, 34, 34); }catch(e){} }
+  ctx.font = '500 15px '+font; ctx.fillStyle = '#8a7a5f'; ctx.fillText('locusscales.com', W-94, fy+54);
+  ctx.textAlign = 'left';
+}
+function tradingCardBlob(cb){
+  const canvas = document.getElementById('tcard-canvas'); if(!canvas) return;
+  try{ canvas.toBlob(b=>cb(b), 'image/jpeg', 0.92); }
+  catch(e){ showToast(currentLang==='en'?'This photo can\'t be exported (protected source).':'Cette photo ne peut pas être exportée (source protégée).', 'error'); }
+}
+function tradingCardFileName(){
+  const s = savedSnakes.find(x=>x.id===tcardState.snakeId);
+  const base = (s && s.name ? s.name : 'locus').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w\-]+/g,'_').slice(0,40) || 'locus';
+  return base+'-card-locus.jpg';
+}
+function downloadTradingCard(){
+  tradingCardBlob(b=>{
+    if(!b) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = tradingCardFileName();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  });
+}
+function shareTradingCard(){
+  tradingCardBlob(b=>{
+    if(!b) return;
+    const file = new File([b], tradingCardFileName(), { type:'image/jpeg' });
+    if(navigator.canShare && navigator.canShare({ files:[file] })) navigator.share({ files:[file] }).catch(()=>{});
+    else downloadTradingCard();
+  });
+}
+
 // ==================== Images de vente en lot (v3.36 — Illimité) ====================
 // Tous les reptiles non vendus sont listés ; ceux « à vendre » sont cochés d'avance. Chaque animal
 // coché AVEC au moins une photo donne une image (sa photo la plus récente). Partagées d'un coup via
@@ -16718,6 +17122,7 @@ function openLogbook(id){
       '<button class="sc-btn accent" onclick="document.getElementById(\'photo-input-'+id+'\').click()">'+t('addPhotoBtn')+'</button>'+
       photosHtml+
       '<button class="sc-btn" style="margin-top:8px;" onclick="openShareImageModal(\''+id+'\')">🖼️ '+(isEn?'Image to share':'Image à partager')+'</button>'+
+      '<button class="sc-btn" style="margin-top:8px;" onclick="openTradingCardModal(\''+id+'\')">🃏 '+(isEn?'Collectible card':'Carte de collection')+'</button>'+ // v6.50
     '</div>'+
     '<div class="modal-section"><h3>'+t('genealogyTitle')+'</h3>'+pedigreeHtml+pedigreeTreeHtml+
       (s.sex ? '<button class="sc-btn accent" style="width:100%;margin-top:10px;" onclick="openCompatibilityModal(\''+id+'\')">🧬 '+t('viewCompatibilityBtn')+'</button>' : '')+
@@ -21272,6 +21677,7 @@ function snakeToRow(s){
     deceased_date: s.deceasedDate||null, deceased_note: s.deceasedNote||null, // v3.84
     show_token: s.showToken||null, show_fields: s.showFields||null, // v3.85
     vitrine_breeder: !!s.vitrineBreeder, // v4.14
+    trading_card: (s.tradingCard && typeof s.tradingCard==='object') ? s.tradingCard : null, // v6.50 — carte de collection (colonne migrée et vérifiée le 15 déc)
     label_codes: Array.isArray(s.labelCodes) ? s.labelCodes.slice(0,50) : [], // v6.16 — codes d'étiquettes scannés (migration snakes_label_codes)
     imported_coi: s.importedCoi||null, // v3.98
     ...(function(){ try{ const c = snakeCoiInfo(s); return { coi: c.value, coi_generations: c.generations||0 }; }catch(e){ return { coi:null, coi_generations:0 }; } })() // v3.98 — calculé, lu par la vitrine/QR
@@ -21293,6 +21699,7 @@ function rowToSnake(r){
     keptDeposits: Array.isArray(r.kept_deposits) ? r.kept_deposits : [], // v5.58
     coOwnership: r.co_ownership || null, // v5.61
     labelCodes: Array.isArray(r.label_codes) ? r.label_codes : [], // v6.16
+    tradingCard: (r.trading_card && typeof r.trading_card==='object') ? r.trading_card : null, // v6.50
     geneticsHistory: r.genetics_history||[], clutchRef: r.clutch_ref||null, loans: r.loans||[], reservation: r.reservation||null, proven: !!r.proven, provenSeasons: Array.isArray(r.proven_seasons) ? r.proven_seasons : [], deceasedDate: r.deceased_date||null, deceasedNote: r.deceased_note||null, showToken: r.show_token||null, showFields: r.show_fields||null, vitrineBreeder: !!r.vitrine_breeder, importedCoi: r.imported_coi||null, updatedAt: r.updated_at ? Date.parse(r.updated_at) : 0
   };
 }
