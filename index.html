@@ -2510,7 +2510,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.52';
+const APP_VERSION = '2026.09.01.6.53';
 try{ if(window.Sentry && window.Sentry.setTag) window.Sentry.setTag('app_version', APP_VERSION); }catch(e){} // v6.49 — version de l'app dans les rapports d'erreur
 (function checkForNewVersion(){
   try{
@@ -5901,6 +5901,21 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.53', date:'2026-12-15',
+    title:{ fr:'🃏 Cartes de collection : grande banque d\'attaques', en:'🃏 Collectible cards: big attack bank' },
+    changes:{
+      fr:[ '🃏 15 nouvelles attaques pour tout le monde, dont Vision thermique, Radar à langue, Embuscade, Petite terreur (+30 sous 150 g), Sieste poids lourd et Grand corps (sa vraie longueur).',
+           '🏆 6 nouvelles attaques bonus à débloquer avec tes trophées : Mère poule, Preuve à l\'appui, Forme Super, Dynastie, Mannequin, Champion du check-up.',
+           '💸 Vide-portefeuille se débloque maintenant avec la génétique de l\'animal : 4 gènes ou plus.',
+           '9 nouvelles faiblesses, dont la gravité, la pince, le chat et « mal sexé à l\'expo ».',
+           'Gratuit.' ],
+      en:[ '🃏 15 new attacks for everyone, including Heat Pit Vision, Tongue Radar, Ambush Mode, Tiny Terror (+30 under 150 g), Heavyweight Lap Nap and Long Body (its real length).',
+           '🏆 6 new bonus attacks to unlock with your trophies: Clutch Guardian, Proven, Super Form, Dynasty, Supermodel, Check-up Champ.',
+           '💸 Wallet Drain now unlocks with the animal\'s genetics: 4 genes or more.',
+           '9 new weaknesses, including gravity, feeding tongs, the cat and being sexed wrong.',
+           'Free.' ]
+    }
+  },
   { version:'6.52', date:'2026-12-15',
     title:{ fr:'🃏 Cartes de collection : nouvelles attaques et attaques bonus', en:'🃏 Collectible cards: new attacks and bonus attacks' },
     changes:{
@@ -16279,13 +16294,68 @@ const CARD_ATTACKS = [
   { id:'poop_bomb', icon:'💩', fr:'La bombe', en:'The Poop Bomb', trophy:'maint_10',
     val:s=>((s.health && s.health.defecations) || []).length,
     dfr:n=>'Attend le bac tout propre pour frapper. '+n+' fois au compteur. Coup critique.', den:n=>'Waits for the freshly cleaned tub to strike. '+n+' times on record. Critical hit.' },
-  { id:'wallet_drain', icon:'💸', fr:'Vide-portefeuille', en:'Wallet Drain', trophy:'own_visual_recessive',
-    val:s=>{ try{ return savedSnakes.filter(isActiveSnake).length*10; }catch(e){ return 10; } },
-    dfr:n=>'Convainc le gardien d\'acheter « juste un autre » morph. Collection : '+Math.round(n/10)+' animaux.', den:n=>'Convinces the keeper to buy "just one more" morph. Collection: '+Math.round(n/10)+' animals.' },
+  { id:'wallet_drain', icon:'💸', fr:'Vide-portefeuille', en:'Wallet Drain', // v6.53 — demande d'Alex : seulement les animaux à 4 gènes ou plus (hets compris, « possible » exclus)
+    req:s=>cardGeneCount(s)>=4, lockFr:'4 gènes ou plus', lockEn:'4 genes or more',
+    val:s=>cardGeneCount(s)*15,
+    dfr:n=>'Convainc le gardien d\'acheter « juste un autre » morph. '+Math.round(n/15)+' gènes et ça continue.', den:n=>'Convinces the keeper to buy "just one more" morph. '+Math.round(n/15)+' genes and counting.' },
   { id:'mystery_het', icon:'❓', fr:'Het mystère', en:'Mystery Het', trophy:'hatch_1',
     val:s=>Object.keys(s.genes||{}).filter(gid=>{ const g = GENES.find(x=>x.id===gid); if(!g) return false; const nn = normalizeGeneEntry(s.genes[gid]); return nn.possible || (g.type==='recessive' && nn.status==='het'); }).length*20,
-    dfr:n=>'Porte peut-être un gène récessif caché. Peut-être pas. Réponse dans 3 ans.', den:n=>'Might carry a hidden recessive gene. Might not. Find out in 3 years.' }
+    dfr:n=>'Porte peut-être un gène récessif caché. Peut-être pas. Réponse dans 3 ans.', den:n=>'Might carry a hidden recessive gene. Might not. Find out in 3 years.' },
+  // v6.53 — grande banque (idées de Gemini triées par Alex + Claude). « Necklace Squeeze » changé en bracelet : un serpent au cou est un vrai danger.
+  { id:'lap_nap', icon:'🛋️', fr:'Sieste poids lourd', en:'Heavyweight Lap Nap',
+    val:s=>{ const w = cardWeights(s); return w.length ? Math.round(Number(w[w.length-1].value)/100) : 0; },
+    dfr:n=>'Cloue le gardien au divan avec tout son poids. Impossible de bouger pendant 2 heures.', den:n=>'Pins the keeper to the couch with its whole weight. No moving for 2 hours.' },
+  { id:'tiny_terror', icon:'🐣', fr:'Petite terreur', en:'Tiny Terror',
+    val:s=>{ const w = cardWeights(s); return (w.length && Number(w[w.length-1].value)<150) ? 50 : 20; },
+    dfr:n=>'Pèse moins qu\'un téléphone, agit comme un anaconda de 20 pieds. +30 sous 150 g.', den:n=>'Weighs less than a smartphone, acts like a 20-foot anaconda. +30 under 150 g.' },
+  { id:'bracelet_squeeze', icon:'⌚', fr:'Bracelet vivant', en:'Bracelet Squeeze', val:s=>40,
+    dfr:n=>'S\'enroule autour du poignet du gardien et refuse de lâcher prise.', den:n=>'Wraps around the keeper\'s wrist like a bracelet and refuses to let go.' },
+  { id:'bulldozer', icon:'🚜', fr:'Bulldozer à substrat', en:'Substrate Bulldozer', val:s=>25,
+    dfr:n=>'Pousse tout le substrat d\'un seul côté du bac. Le fond est à nu.', den:n=>'Pushes all the substrate to one side of the enclosure, exposing the bare floor.' },
+  { id:'judgemental', icon:'😑', fr:'Regard qui juge', en:'Judgemental Stare', val:s=>15,
+    dfr:n=>'Fixe le gardien depuis sa cachette pendant 4 heures. L\'adversaire se sent jugé.', den:n=>'Stares motionless from inside its hide for 4 hours. Opponent feels deeply judged.' },
+  { id:'night_rave', icon:'🪩', fr:'Party de nuit', en:'Nighttime Rave', val:s=>20,
+    dfr:n=>'Attend que la lumière s\'éteigne pour renverser chaque plante et thermomètre du bac.', den:n=>'Waits until the lights go out to knock over every plant and thermometer in the tank.' },
+  { id:'sausage_butt', icon:'🌭', fr:'Fesses de saucisse', en:'Sausage Butt', val:s=>30,
+    dfr:n=>'Se retient des semaines pour avoir l\'air bien gras. Attaque surprise le jour du ménage.', den:n=>'Holds it in for weeks to look extra thick. Massive surprise attack on cleaning day.' },
+  { id:'tail_rattle', icon:'〰️', fr:'Queue qui vibre', en:'Tail Rattle', val:s=>10,
+    dfr:n=>'Fait vibrer sa queue contre la vitre pour passer pour un crotale. Personne n\'y croit.', den:n=>'Vibrates its tail against the glass to pretend it\'s a rattlesnake. Fooling nobody.' },
+  { id:'heat_pits', icon:'🔥', fr:'Vision thermique', en:'Heat Pit Vision', val:s=>40,
+    dfr:n=>'Voit ta main chaude dans le noir complet, grâce aux fossettes de ses lèvres.', den:n=>'Sees your warm hand in total darkness, thanks to the pits along its lips.' },
+  { id:'tongue_radar', icon:'👅', fr:'Radar à langue', en:'Tongue Radar', val:s=>30,
+    dfr:n=>'Sent en stéréo avec sa langue fourchue. Il sait d\'où vient l\'odeur.', den:n=>'Smells in stereo with its forked tongue. It knows where the scent comes from.' },
+  { id:'ambush', icon:'🌿', fr:'Embuscade', en:'Ambush Mode', val:s=>45,
+    dfr:n=>'Attend sans bouger pendant des heures. Puis : un seul coup.', den:n=>'Waits motionless for hours. Then: one strike.' },
+  { id:'burrow_dive', icon:'🕳️', fr:'Plongeon terrier', en:'Burrow Dive', val:s=>25,
+    dfr:n=>'Disparaît sous le substrat comme dans un terrier d\'Afrique.', den:n=>'Disappears under the substrate like in an African burrow.' },
+  { id:'night_patrol', icon:'🌙', fr:'Patrouille de 3 h', en:'3 AM Patrol', val:s=>30,
+    dfr:n=>'Explore chaque coin du bac pendant que tu dors.', den:n=>'Explores every corner of the tub while you sleep.' },
+  { id:'hide_hog', icon:'🏠', fr:'Squatteur de cachette', en:'Hide Hog', val:s=>15,
+    dfr:n=>'N\'est pas sorti de sa cachette depuis mardi.', den:n=>'Hasn\'t left its hide since Tuesday.' },
+  { id:'long_body', icon:'📏', fr:'Grand corps', en:'Long Body',
+    val:s=>{ const l = ((s.health && s.health.lengths) || []).filter(x=>x && x.date && Number(x.value)>0).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))); if(!l.length) return 0; const cm = Number(l[l.length-1].value); return Math.round(unitPrefs().length==='in' ? cm/2.54 : cm); }, // chiffre dans l'unité choisie par l'utilisateur
+    dfr:n=>n ? 'S\'étire sur '+n+' '+(unitPrefs().length==='in' ? lengthUnitLabel() : 'cm')+'. Prend toute la place.' : 'Pas encore mesuré. Prend quand même toute la place.', den:n=>n ? 'Stretches out to '+n+' '+(unitPrefs().length==='in' ? lengthUnitLabel() : 'cm')+'. Takes up all the room.' : 'Not measured yet. Still takes up all the room.' },
+  // v6.53 — bonus débloqués par un trophée gratuit
+  { id:'clutch_guardian', icon:'🥚', fr:'Mère poule', en:'Clutch Guardian', trophy:'clutch_1',
+    val:s=>{ try{ return (clutches||[]).filter(c=>c && c.damId===s.id).length; }catch(e){ return 0; } },
+    dfr:n=>'S\'enroule autour de ses œufs et ne bouge plus. '+n+' ponte(s) au compteur.', den:n=>'Coils around her eggs and won\'t move. '+n+' clutch(es) on record.' },
+  { id:'proven', icon:'🏅', fr:'Preuve à l\'appui', en:'Proven', trophy:'proven_1',
+    val:s=>Array.isArray(s.provenSeasons) ? s.provenSeasons.length : (s.proven ? 1 : 0),
+    dfr:n=>'A fait ses preuves. '+n+' saison(s) réussie(s).', den:n=>'Proven. '+n+' successful season(s).' },
+  { id:'super_form', icon:'⭐', fr:'Forme Super', en:'Super Form', trophy:'super_form', val:s=>99,
+    dfr:n=>'Deux copies du même gène. Double puissance.', den:n=>'Two copies of the same gene. Double the power.' },
+  { id:'dynasty', icon:'👑', fr:'Dynastie', en:'Dynasty', trophy:'gen3', val:s=>75,
+    dfr:n=>'Trois générations nées à la maison. La famille règne sur le rack.', den:n=>'Three generations born at home. The family rules the rack.' },
+  { id:'supermodel', icon:'📸', fr:'Mannequin', en:'Supermodel', trophy:'photo_25',
+    val:s=>(s.photos||[]).length,
+    dfr:n=>'A posé pour '+n+' photo(s). Toujours son meilleur profil.', den:n=>'Posed for '+n+' photo(s). Always its best side.' },
+  { id:'checkup_champ', icon:'🩺', fr:'Champion du check-up', en:'Check-up Champ', trophy:'vet_1',
+    val:s=>((s.health && s.health.vetVisits) || []).length,
+    dfr:n=>n+' visite(s) chez le vétérinaire. Même pas peur.', den:n=>n+' vet visit(s). Not even scared.' }
 ];
+function cardGeneCount(s){ // v6.53 — gènes connus de l'animal : visuels et hets ; les « possible » ne comptent pas
+  return Object.keys(s.genes||{}).filter(gid=>{ if(isFreewayKey(gid)) return false; if(!GENES.some(g=>g.id===gid)) return false; return !normalizeGeneEntry(s.genes[gid]).possible; }).length;
+}
 const CARD_WEAKNESSES = [
   { id:'vacuum', icon:'🧹', fr:'L\'aspirateur', en:'The vacuum' },
   { id:'cold_floor', icon:'❄️', fr:'Les planchers froids', en:'Cold floors' },
@@ -16297,7 +16367,16 @@ const CARD_WEAKNESSES = [
   { id:'shadows', icon:'👤', fr:'Les ombres qui bougent', en:'Moving shadows' },
   { id:'paper_towel', icon:'🧻', fr:'L\'essuie-tout blanc', en:'White paper towels' },
   { id:'low_humidity', icon:'🏜️', fr:'L\'air trop sec', en:'Low humidity' },
-  { id:'vet', icon:'🩺', fr:'Le vétérinaire', en:'The vet' }
+  { id:'vet', icon:'🩺', fr:'Le vétérinaire', en:'The vet' },
+  { id:'gravity', icon:'🍂', fr:'La gravité', en:'Gravity' }, // v6.53
+  { id:'tongs', icon:'🥢', fr:'La pince', en:'Feeding tongs' },
+  { id:'ceiling_fan', icon:'🌀', fr:'Le ventilateur de plafond', en:'Ceiling fans' },
+  { id:'weigh_day', icon:'⚖️', fr:'Le jour de la pesée', en:'Weigh day' },
+  { id:'flash', icon:'📷', fr:'Le flash de la caméra', en:'Camera flash' },
+  { id:'car_ride', icon:'🚗', fr:'Les tours d\'auto', en:'Car rides' },
+  { id:'the_cat', icon:'🐈', fr:'Le chat', en:'The cat' },
+  { id:'thunder', icon:'⛈️', fr:'Les orages', en:'Thunderstorms' },
+  { id:'sexed_wrong', icon:'❓', fr:'Mal sexé à l\'expo', en:'Being sexed wrong' }
 ];
 function cardRarity(s){ // même lecture que summarizeGenes : super > combo (3+ visuels) > visuel > het > commune
   let sup = 0, vis = 0, het = 0;
@@ -16338,10 +16417,10 @@ function openTradingCardModal(id){
   // v6.52 — attaques bonus : débloquées par un trophée gratuit ; verrouillées = visibles avec 🔒 et le trophée à obtenir
   let doneSteps = {};
   try{ computeMilestones().forEach(st=>{ doneSteps[st.id] = st; }); }catch(e){ doneSteps = {}; }
-  const unlocked = a=>!a.trophy || !!(doneSteps[a.trophy] && doneSteps[a.trophy].done);
+  const unlocked = a=>(!a.trophy || !!(doneSteps[a.trophy] && doneSteps[a.trophy].done)) && (!a.req || !!a.req(s)); // v6.53 — req : condition propre à l'animal
   const lockedCount = CARD_ATTACKS.filter(a=>!unlocked(a)).length;
   const atkOpts = cur=>CARD_ATTACKS.map(a=>{
-    if(!unlocked(a) && a.id!==cur){ const st = doneSteps[a.trophy]; return '<option value="'+a.id+'" disabled>🔒 '+escapeHtml(isEn?a.en:a.fr)+' — '+escapeHtml(st ? (st.title+(st.desc?' : '+st.desc:'')) : (isEn?'trophy':'trophée'))+'</option>'; }
+    if(!unlocked(a) && a.id!==cur){ const st = a.trophy ? doneSteps[a.trophy] : null; const why = a.req ? (isEn?a.lockEn:a.lockFr) : (st ? (st.title+(st.desc?' : '+st.desc:'')) : (isEn?'trophy':'trophée')); return '<option value="'+a.id+'" disabled>🔒 '+escapeHtml(isEn?a.en:a.fr)+' — '+escapeHtml(why||'')+'</option>'; }
     const n = a.val(s); return '<option value="'+a.id+'"'+(a.id===cur?' selected':'')+'>'+a.icon+' '+escapeHtml(isEn?a.en:a.fr)+' ('+(n===Infinity?'∞':n)+')</option>'; }).join('');
   const thumbs = (s.photos||[]).map(p=>'<img src="'+escapeHtml(photoSrc(p))+'" onclick="setTradingCardPhoto(\''+escapeHtml(String(p.id||''))+'\')" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid '+(cfg.photo && p.id===cfg.photo.id?'var(--gold)':'var(--line)')+';"/>').join('');
   const body =
@@ -16352,7 +16431,7 @@ function openTradingCardModal(id){
       : '<p style="font-size:13px;color:var(--gold);margin:0 0 10px;">📷 '+(isEn?'Add a photo on the record to put it on the card.':'Ajoute une photo sur la fiche pour la mettre sur la carte.')+'</p>')+
     '<label style="display:block;font-size:14px;margin-bottom:8px;">'+(isEn?'Attack 1':'Attaque 1')+'<select id="tcard-atk-0" style="'+sel+'" onchange="setTradingCardOpt()">'+atkOpts(cfg.attacks[0])+'</select></label>'+
     '<label style="display:block;font-size:14px;margin-bottom:8px;">'+(isEn?'Attack 2':'Attaque 2')+'<select id="tcard-atk-1" style="'+sel+'" onchange="setTradingCardOpt()">'+atkOpts(cfg.attacks[1])+'</select></label>'+
-    (lockedCount ? '<p style="font-size:13px;color:var(--ink-dim);margin:0 0 8px;">🔒 '+(isEn ? lockedCount+' bonus attack(s) to unlock with your trophies (☰ › Statistics › Trophies).' : lockedCount+' attaque(s) bonus à débloquer avec tes trophées (☰ › Statistiques › Trophées).')+'</p>' : '')+
+    (lockedCount ? '<p style="font-size:13px;color:var(--ink-dim);margin:0 0 8px;">🔒 '+(isEn ? lockedCount+' bonus attack(s) to unlock with your trophies (☰ › Statistics › Trophies) or this animal\'s genetics.' : lockedCount+' attaque(s) bonus à débloquer avec tes trophées (☰ › Statistiques › Trophées) ou la génétique de cet animal.')+'</p>' : '')+
     '<label style="display:block;font-size:14px;margin-bottom:10px;">'+(isEn?'Weakness':'Faiblesse')+'<select id="tcard-weak" style="'+sel+'" onchange="setTradingCardOpt()">'+
       CARD_WEAKNESSES.map(w=>'<option value="'+w.id+'"'+(w.id===cfg.weakness?' selected':'')+'>'+w.icon+' '+escapeHtml(isEn?w.en:w.fr)+'</option>').join('')+'</select></label>'+
     '<canvas id="tcard-canvas" style="width:100%;max-width:420px;height:auto;display:block;margin:0 auto;border-radius:14px;"></canvas>'+
