@@ -1855,7 +1855,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <div class="value-box actual"><div class="vb-label" data-i18n="statSoldMonth">Vendu ce mois-ci</div><div class="vb-amount" id="sales-stat-month">0 $</div></div>
       <div class="value-box actual"><div class="vb-label" data-i18n="statSoldTotal">Vendu (total)</div><div class="vb-amount" id="sales-stat-total">0 $</div></div>
     </div>
-    <button class="sc-btn accent" style="margin-top:18px;width:100%;" onclick="openBatchSaleImagesModal()" data-i18n="batchSaleImagesBtn">🖼️ Images de vente en lot (Facebook, etc.)</button>
+    <button class="sc-btn accent" style="margin-top:18px;width:100%;" onclick="openSaleListModal()" data-i18n="saleListBtn">📋 Liste à partager (Facebook, etc.)</button><!-- v6.55 -->
+    <button class="sc-btn accent" style="margin-top:10px;width:100%;" onclick="openBatchSaleImagesModal()" data-i18n="batchSaleImagesBtn">🖼️ Images de vente en lot (Facebook, etc.)</button>
     <button class="sc-btn accent" style="margin-top:10px;width:100%;" onclick="printShowLabelsForSale()" data-i18n="showLabelsBtn">🎪 Étiquettes de show avec QR (animaux à vendre)</button>
     <div id="mm-bulk-export" style="margin-top:18px;"></div>
     <div class="mine-filter-bar" style="margin-top:22px;">
@@ -2511,7 +2512,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.54';
+const APP_VERSION = '2026.09.01.6.55';
 try{ if(window.Sentry && window.Sentry.setTag) window.Sentry.setTag('app_version', APP_VERSION); }catch(e){} // v6.49 — version de l'app dans les rapports d'erreur
 (function checkForNewVersion(){
   try{
@@ -4073,7 +4074,7 @@ async function sbSignOut(){
 // mélangé les deux collections). Maintenant chaque appareil sait à quel compte appartiennent ses données.
 var LOCUS_OWNER_KEY = 'locus_data_owner_v1';
 var _ownerCheckPromise = null;
-var LOCUS_KEEP_ON_SWITCH = ['locus_config_v1','locus_identity_v1','locus_data_owner_v1','locus_nosw','locus_version_reloaded','locus_install_dismissed_at','locus_install_shown','locus_calc_results_hidden','locus_ped_gens'];
+var LOCUS_KEEP_ON_SWITCH = ['locus_mine_sort_v1','locus_sales_sort_v1','locus_config_v1','locus_identity_v1','locus_data_owner_v1','locus_nosw','locus_version_reloaded','locus_install_dismissed_at','locus_install_shown','locus_calc_results_hidden','locus_ped_gens'];
 function getDataOwner(){ try{ return localStorage.getItem(LOCUS_OWNER_KEY) || null; }catch(e){ return null; } }
 function setDataOwner(id){ try{ if(id) localStorage.setItem(LOCUS_OWNER_KEY, id); }catch(e){} }
 function localHasAnyData(){
@@ -5947,6 +5948,19 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.55', date:'2026-12-16',
+    title:{ fr:'📋 Liste à partager + le tri est retenu', en:'📋 List to share + your sort is remembered' },
+    changes:{
+      fr:[ '📋 Onglet Ventes : « Liste à partager ». Tous tes animaux à vendre, en ordre alphabétique, en images prêtes à publier sur Facebook (8 animaux par image : photo, morph, sexe, date de naissance) et en texte à copier. Rien à régler. Gratuit.',
+           'Les prix sont cachés par défaut (plusieurs groupes Facebook les bloquent) : une case permet de les montrer. Titre au choix.',
+           '🖼 Ton logo en haut des images : réservé aux paliers payants après la bêta (le même que sur tes cartes QR). Le logo LOCUS reste en bas.',
+           '↕️ Mes reptiles et Ventes retiennent maintenant le tri choisi (par exemple par nom) quand tu reviens dans l\'app.' ],
+      en:[ '📋 Sales tab: « List to share ». All your animals for sale, in alphabetical order, as images ready to post on Facebook (8 animals per image: photo, morph, sex, birth date) and as text to copy. Nothing to set up. Free.',
+           'Prices are hidden by default (many Facebook groups block them): one box shows them. Title of your choice.',
+           '🖼 Your logo at the top of the images: reserved for paid plans after the beta (same as on your QR cards). The LOCUS logo stays at the bottom.',
+           '↕️ My reptiles and Sales now remember the sort you picked (for example by name) when you come back to the app.' ]
+    }
+  },
   { version:'6.54', date:'2026-12-16',
     title:{ fr:'🧭 Comment as-tu connu LOCUS?', en:'🧭 How did you hear about LOCUS?' },
     changes:{
@@ -8863,7 +8877,7 @@ const I18N = {
     subClients: '👥 Clients',
     subWaitlist: '📋 Liste d\'attente',
     statForSale: 'À vendre (stock)',
-    batchSaleImagesBtn: '🖼️ Images de vente en lot (Facebook, etc.)',
+    batchSaleImagesBtn: '🖼️ Images de vente en lot (Facebook, etc.)', saleListBtn: '📋 Liste à partager (Facebook, etc.)', // v6.55
     showLabelsBtn: '🎪 Étiquettes de show avec QR (animaux à vendre)',
     statReserved: 'Réservé',
     statSoldMonth: 'Vendu ce mois-ci',
@@ -9462,7 +9476,7 @@ const I18N = {
     subClients: '👥 Clients',
     subWaitlist: '📋 Waitlist',
     statForSale: 'For Sale (stock)',
-    batchSaleImagesBtn: '🖼️ Batch sale images (Facebook, etc.)',
+    batchSaleImagesBtn: '🖼️ Batch sale images (Facebook, etc.)', saleListBtn: '📋 List to share (Facebook, etc.)', // v6.55
     showLabelsBtn: '🎪 Show labels with QR (animals for sale)',
     statReserved: 'Reserved',
     statSoldMonth: 'Sold This Month',
@@ -12596,7 +12610,7 @@ var mineTagFilter = 'all';
 var mineAdv = { weight:'all', breed:'all', prov:'all', acq:'all', kin:'all', group:'all' };
 var batchSelectMode = false;
 var batchSelectedIds = new Set();
-var mineSortBy = 'created';
+var mineSortBy = (function(){ try{ return localStorage.getItem('locus_mine_sort_v1') || 'created'; }catch(e){ return 'created'; } })(); // v6.55 — le tri choisi est retenu
 
 // Filtres personnalisés sauvegardés (2 septembre) — localStorage seulement, c'est une préférence
 // d'affichage personnelle, pas une donnée d'élevage à synchroniser entre appareils.
@@ -13891,8 +13905,13 @@ document.querySelectorAll('#mine-verified-filters .filter-chip').forEach(btn=>{
 });
 document.getElementById('mine-sort-select').addEventListener('change', (e)=>{
   mineSortBy = e.target.value;
+  try{ localStorage.setItem('locus_mine_sort_v1', mineSortBy); }catch(err){} // v6.55
   renderSavedList();
 });
+(function restoreMineSort(){ // v6.55 — remet le menu sur le tri retenu (valeur inconnue = tri par défaut)
+  const el = document.getElementById('mine-sort-select'); if(!el) return;
+  if([].some.call(el.options, o=>o.value===mineSortBy)) el.value = mineSortBy; else mineSortBy = 'created';
+})();
 document.getElementById('mine-tag-filter').addEventListener('change', (e)=>{
   mineTagFilter = e.target.value;
   renderSavedList();
@@ -16797,6 +16816,181 @@ function downloadBatchSaleImages(){
   });
 }
 
+// ==================== Liste à partager (v6.55 — gratuit; logo de l'éleveur = paliers payants après la bêta) ====================
+// Demande de Balls Deep (16 déc) : une liste des animaux à vendre (morph, sexe…) à publier sur Facebook. Un PDF s'affiche
+// mal sur Facebook → des images 1080×1350 (8 animaux par image) + la même liste en texte à copier. Rien à régler :
+// tout est prêt à l'ouverture. Prix cachés par défaut (règles des groupes Facebook). Ordre alphabétique.
+// Tout est dessiné sur l'appareil : rien n'est envoyé nulle part.
+var saleList = { title:'', showPrice:false, withReserved:false, files:[], gen:0 };
+var SALE_LIST_PER_PAGE = 8;
+function saleListAnimals(){
+  savedSnakes.forEach(ensureSnakeMeta);
+  return savedSnakes.filter(s=>s.status==='forsale' || (saleList.withReserved && s.status==='reserved'))
+    .sort((a,b)=>String(snakeName(a)).localeCompare(String(snakeName(b)), undefined, { numeric:true, sensitivity:'base' }));
+}
+function saleListDefaultTitle(isEn){ return isEn ? 'Available' : 'Disponibles'; }
+function saleListBreeder(){ try{ return (loadProfile().breederName||'').trim(); }catch(e){ return ''; } }
+function saleListSexSym(s){ return s.sex==='male' ? '♂' : s.sex==='female' ? '♀' : '?'; }
+function saleListBirth(s){ const d = String(s.birthDate||''); return /^\d{4}-\d{2}/.test(d) ? d.slice(0,7) : (/^\d{4}$/.test(d) ? d : ''); }
+function saleListPrice(s){ return s.askingPrice ? String(s.askingPrice)+' $' : ''; }
+function saleListMorph(s, isEn){ const gs = s.genes||{}; if(!Object.keys(gs).length) return 'Normal'; return summarizeGenes(gs) || 'Normal'; } // aucun gène = « Normal » (terme d'usage dans les annonces)
+function saleListHasBreederLogo(){ try{ return hasAccess('qrcBreederLogo') && !!safeImageSrc(qrcLogo()); }catch(e){ return false; } }
+function openSaleListModal(){
+  const isEn = currentLang==='en';
+  if(!saleList.title) saleList.title = saleListDefaultTitle(isEn);
+  renderSaleListModal();
+}
+function renderSaleListModal(){
+  const isEn = currentLang==='en';
+  const list = saleListAnimals();
+  const canLogo = hasAccess('qrcBreederLogo'), hasLogo = saleListHasBreederLogo();
+  const body =
+    '<p style="font-size:15px;color:var(--ink-dim);margin:0 0 12px;">'+(isEn
+      ? 'All your animals for sale, in alphabetical order: ready-made images to post, and the same list as text. Everything is made on your device.'
+      : 'Tous tes animaux à vendre, en ordre alphabétique : des images prêtes à publier, et la même liste en texte. Tout se fait sur ton appareil.')+'</p>'+
+    (list.length ? '' : '<div class="warn" style="margin-bottom:12px;">'+(isEn?'No animal is marked « For sale » yet. Change an animal\'s status to « For sale » on its record.':'Aucun animal n\'est « À vendre » pour l\'instant. Change le statut d\'un animal à « À vendre » sur sa fiche.')+'</div>')+
+    '<label style="display:block;font-size:14px;color:var(--ink-dim);margin-bottom:4px;">'+(isEn?'Title':'Titre')+'</label>'+
+    '<input type="text" id="sale-list-title" maxlength="40" value="'+escapeHtml(saleList.title)+'" style="width:100%;padding:10px;border-radius:8px;font-size:16px;margin-bottom:10px;" onchange="saleList.title=this.value.trim()||saleListDefaultTitle(currentLang===\'en\');generateSaleList();"/>'+
+    '<label style="display:flex;gap:10px;align-items:center;font-size:16px;padding:6px 0;"><input type="checkbox" style="width:22px;height:22px;" '+(saleList.showPrice?'checked ':'')+'onchange="saleList.showPrice=this.checked;generateSaleList();"/>'+(isEn?'Show prices':'Montrer les prix')+'</label>'+
+    '<div style="font-size:13px;color:var(--ink-dim);margin:-2px 0 6px 32px;">'+(isEn?'Many Facebook groups block posts with prices.':'Plusieurs groupes Facebook bloquent les publications avec des prix.')+'</div>'+
+    '<label style="display:flex;gap:10px;align-items:center;font-size:16px;padding:6px 0 10px;"><input type="checkbox" style="width:22px;height:22px;" '+(saleList.withReserved?'checked ':'')+'onchange="saleList.withReserved=this.checked;renderSaleListModal();"/>'+(isEn?'Include reserved animals':'Inclure les animaux réservés')+'</label>'+
+    // logo de l'éleveur : même logo que les cartes QR (paliers payants après la bêta)
+    '<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:12px;">'+
+      '<div style="font-size:15px;font-weight:600;margin-bottom:6px;">'+(isEn?'Your logo':'Ton logo')+'</div>'+
+      (canLogo
+        ? (hasLogo
+            ? '<div style="display:flex;gap:10px;align-items:center;"><img src="'+escapeHtml(safeImageSrc(qrcLogo()))+'" alt="" style="max-height:48px;max-width:120px;object-fit:contain;background:#fff;border-radius:6px;padding:3px;"/><button class="sc-btn" style="font-size:14px;" onclick="pickQrcLogo(function(){renderSaleListModal();})">'+(isEn?'Change':'Changer')+'</button></div>'+
+              '<div style="font-size:13px;color:var(--ink-dim);margin-top:6px;">'+(isEn?'Same logo as your QR cards.':'Le même logo que tes cartes QR.')+'</div>'
+            : '<button class="sc-btn" style="width:100%;font-size:15px;" onclick="pickQrcLogo(function(){renderSaleListModal();})">🖼 '+(isEn?'Add my logo':'Ajouter mon logo')+'</button>'+
+              '<div style="font-size:13px;color:var(--ink-dim);margin-top:6px;">'+(isEn?'Shown at the top of each image. Also used on your QR cards.':'Affiché en haut de chaque image. Sert aussi sur tes cartes QR.')+'</div>')
+        : '<div style="font-size:14px;color:var(--ink-dim);">🔒 '+(isEn?'Your own logo on the list is for paid plans. The LOCUS logo stays at the bottom.':'Ton propre logo sur la liste est réservé aux paliers payants. Le logo LOCUS reste en bas.')+'</div>')+
+    '</div>'+
+    '<div id="sale-list-results">'+(list.length?'<p style="font-size:14px;color:var(--ink-dim);">'+(isEn?'Making the images…':'Préparation des images…')+'</p>':'')+'</div>';
+  showQuickModal('📋 '+(isEn?'List to share':'Liste à partager'), body);
+  if(list.length) ensureShareLogo(()=>generateSaleList());
+}
+function saleListFit(ctx, text, maxW){
+  text = String(text||'');
+  if(ctx.measureText(text).width <= maxW) return text;
+  let lo = 0, hi = text.length;
+  while(lo < hi){ const mid = Math.ceil((lo+hi)/2); if(ctx.measureText(text.slice(0,mid)+'…').width <= maxW) lo = mid; else hi = mid-1; }
+  return text.slice(0,lo).trimEnd()+'…';
+}
+async function renderSaleListPage(canvas, items, page, pages, isEn, breederLogo){
+  const W = 1080, H = 1350, pad = 56; canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const font = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  ctx.fillStyle = '#15120d'; ctx.fillRect(0, 0, W, H);
+  // en-tête : logo de l'éleveur (si offert), titre, nom de l'éleveur
+  let tx = pad;
+  if(breederLogo){
+    const bh = 110, bw = Math.min(220, breederLogo.width*bh/breederLogo.height);
+    ctx.drawImage(breederLogo, pad, 40, bw, bh); tx = pad + bw + 28;
+  }
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  ctx.fillStyle = '#d8b25a'; ctx.font = '700 60px Georgia,serif';
+  ctx.fillText(saleListFit(ctx, saleList.title || saleListDefaultTitle(isEn), W-tx-pad), tx, 108);
+  const breeder = saleListBreeder();
+  ctx.fillStyle = '#cfc4ae'; ctx.font = '500 28px '+font;
+  ctx.fillText(saleListFit(ctx, breeder ? breeder : (pages>1 ? (isEn?'Page ':'Page ')+(page+1)+' / '+pages : ''), W-tx-pad), tx, 148);
+  ctx.fillStyle = '#3a3226'; ctx.fillRect(pad, 176, W-pad*2, 2);
+  // lignes
+  const top = 196, rowH = 128, th = 104;
+  for(let i=0;i<items.length;i++){
+    const s = items[i], y = top + i*rowH;
+    if(i%2===0){ ctx.fillStyle = 'rgba(255,255,255,0.035)'; ctx.fillRect(pad-12, y, W-pad*2+24, rowH-8); }
+    const tyx = pad, tyy = y + (rowH-8-th)/2;
+    ctx.save(); ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(tyx, tyy, th, th, 14); else ctx.rect(tyx, tyy, th, th); ctx.clip();
+    let drawn = false;
+    const ph = s.photos && s.photos.length ? s.photos[s.photos.length-1] : null;
+    if(ph){ try{ const img = await loadImageAsync(photoSrc(ph)); const k = Math.max(th/img.width, th/img.height); const dw = img.width*k, dh = img.height*k; ctx.drawImage(img, tyx+(th-dw)/2, tyy+(th-dh)/2, dw, dh); drawn = true; }catch(e){} }
+    if(!drawn){ ctx.fillStyle = '#2a241b'; ctx.fillRect(tyx, tyy, th, th); ctx.fillStyle = '#8a7a5f'; ctx.font = '600 52px '+font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(saleListSexSym(s), tyx+th/2, tyy+th/2+2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
+    ctx.restore();
+    const x = pad + th + 26, price = saleList.showPrice ? saleListPrice(s) : '';
+    ctx.font = '800 36px '+font; const pw = price ? ctx.measureText(price).width + 24 : 0;
+    const maxW = W - pad - x - pw;
+    ctx.fillStyle = '#ffffff'; ctx.font = '700 34px '+font;
+    const nm = snakeName(s) + (s.status==='reserved' ? (isEn?' (reserved)':' (réservé)') : '');
+    ctx.fillText(saleListFit(ctx, nm, maxW), x, y + 44);
+    ctx.fillStyle = '#d8b25a'; ctx.font = '600 27px '+font;
+    ctx.fillText(saleListFit(ctx, saleListMorph(s, isEn), maxW), x, y + 80);
+    const sexWord = s.sex==='male' ? (isEn?'Male':'Mâle') : s.sex==='female' ? (isEn?'Female':'Femelle') : (isEn?'Unsexed':'Non sexé');
+    const bits = [saleListSexSym(s)+' '+sexWord];
+    const b = saleListBirth(s); if(b) bits.push((isEn?'Born ':(s.sex==='female'?'Née ':s.sex==='male'?'Né ':'Né(e) '))+b);
+    if(s.species && s.species!=='ball_python'){ try{ bits.push(speciesDisplayLabel(s.species, isEn)); }catch(e){} }
+    ctx.fillStyle = '#b9ad95'; ctx.font = '500 24px '+font;
+    ctx.fillText(saleListFit(ctx, bits.join('  ·  '), maxW), x, y + 112);
+    if(price){ ctx.fillStyle = '#ffffff'; ctx.font = '800 36px '+font; ctx.textAlign = 'right'; ctx.fillText(price, W-pad, y + 62); ctx.textAlign = 'left'; }
+  }
+  // pied : logo LOCUS + adresse (toujours) + numéro de page
+  const fy = H - 92;
+  ctx.fillStyle = '#3a3226'; ctx.fillRect(pad, fy - 14, W-pad*2, 2);
+  const ls = 56;
+  if(shareLogoImg && shareLogoImg.complete && shareLogoImg.naturalWidth && !shareLogoImg.failed) ctx.drawImage(shareLogoImg, pad, fy, ls, ls);
+  ctx.fillStyle = '#d8b25a'; ctx.font = '700 26px Georgia,serif'; ctx.fillText((isEn?'Made with ':'Fait avec ')+'LOCUS Scales', pad + ls + 16, fy + 26);
+  ctx.fillStyle = '#8a7a5f'; ctx.font = '500 22px '+font; ctx.fillText('locusscales.com', pad + ls + 16, fy + 52);
+  if(pages > 1){ ctx.fillStyle = '#cfc4ae'; ctx.font = '600 26px '+font; ctx.textAlign = 'right'; ctx.fillText((page+1)+' / '+pages, W-pad, fy + 40); ctx.textAlign = 'left'; }
+}
+function saleListText(list, isEn){
+  const lines = [ (saleList.title || saleListDefaultTitle(isEn)) + (saleListBreeder() ? ' — '+saleListBreeder() : ''), '' ];
+  list.forEach(s=>{
+    const bits = [ snakeName(s) + (s.status==='reserved' ? (isEn?' (reserved)':' (réservé)') : ''), saleListMorph(s, isEn), saleListSexSym(s) ];
+    const b = saleListBirth(s); if(b) bits.push(b);
+    if(saleList.showPrice && saleListPrice(s)) bits.push(saleListPrice(s));
+    lines.push('• '+bits.join(' — '));
+  });
+  return lines.join('\n');
+}
+async function generateSaleList(){
+  const isEn = currentLang==='en';
+  const wrap = document.getElementById('sale-list-results');
+  const list = saleListAnimals();
+  if(!wrap || !list.length) return;
+  const gen = ++saleList.gen;
+  wrap.innerHTML = '<p style="font-size:14px;color:var(--ink-dim);">'+(isEn?'Making the images…':'Préparation des images…')+'</p>';
+  saleList.files.forEach(f=>{ try{ URL.revokeObjectURL(f.url); }catch(e){} });
+  saleList.files = [];
+  let breederLogo = null;
+  if(saleListHasBreederLogo()){ try{ breederLogo = await loadImageAsync(safeImageSrc(qrcLogo())); }catch(e){ breederLogo = null; } }
+  const pages = Math.ceil(list.length / SALE_LIST_PER_PAGE), files = [];
+  for(let p=0;p<pages;p++){
+    const canvas = document.createElement('canvas');
+    try{ await renderSaleListPage(canvas, list.slice(p*SALE_LIST_PER_PAGE, (p+1)*SALE_LIST_PER_PAGE), p, pages, isEn, breederLogo); }catch(e){ console.warn('LOCUS: liste à partager', e); }
+    let blob = null; try{ blob = await new Promise(res=>canvas.toBlob(res, 'image/jpeg', 0.9)); }catch(e){}
+    if(gen !== saleList.gen) return; // un réglage a changé pendant la préparation : la nouvelle version prend le relais
+    if(blob){ const name = (isEn?'sale-list-':'liste-')+(p+1)+'-locus.jpg'; files.push({ file:new File([blob], name, {type:'image/jpeg'}), url:URL.createObjectURL(blob) }); }
+  }
+  saleList.files = files;
+  const txt = saleListText(list, isEn);
+  wrap.innerHTML =
+    (files.length
+      ? '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px;">'+files.map(f=>'<img src="'+f.url+'" style="width:100%;border-radius:8px;border:1px solid var(--line);" alt=""/>').join('')+'</div>'+
+        '<div style="font-size:14px;color:var(--ink-dim);margin-bottom:8px;">'+list.length+(isEn?' animal(s) · ':' animal(aux) · ')+files.length+(isEn?' image(s)':' image(s)')+'</div>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">'+
+          '<button class="save-btn" style="flex:1;font-size:16px;" onclick="shareSaleListImages()">📤 '+(isEn?'Share':'Partager')+'</button>'+
+          '<button class="sc-btn" style="flex:1;font-size:16px;" onclick="downloadSaleListImages()">⬇️ '+(isEn?'Download':'Télécharger')+'</button>'+
+        '</div>'
+      : '<div class="warn" style="margin-bottom:12px;">'+(isEn?'The images could not be made on this device.':'Les images n\'ont pas pu être faites sur cet appareil.')+'</div>')+
+    '<div style="font-size:15px;font-weight:600;margin-bottom:6px;">'+(isEn?'Text version':'Version texte')+'</div>'+
+    '<textarea id="sale-list-text" readonly style="width:100%;min-height:150px;font-size:15px;padding:10px;border-radius:8px;">'+escapeHtml(txt)+'</textarea>'+
+    '<button class="sc-btn accent" style="width:100%;margin-top:8px;font-size:16px;" onclick="copySaleListText()">📋 '+(isEn?'Copy the text':'Copier le texte')+'</button>';
+}
+function shareSaleListImages(){
+  const files = saleList.files.map(f=>f.file);
+  if(files.length && navigator.canShare && navigator.canShare({ files })) navigator.share({ files }).catch(()=>{});
+  else downloadSaleListImages();
+}
+function downloadSaleListImages(){
+  saleList.files.forEach((f,i)=>{ setTimeout(()=>{ const a = document.createElement('a'); a.href = f.url; a.download = f.file.name; document.body.appendChild(a); a.click(); a.remove(); }, i*400); });
+}
+function copySaleListText(){
+  const isEn = currentLang==='en';
+  const el = document.getElementById('sale-list-text'); if(!el) return;
+  const done = ()=>showToast('📋 '+(isEn?'List copied.':'Liste copiée.'), 'success');
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(el.value).then(done, ()=>{ el.select(); try{ document.execCommand('copy'); done(); }catch(e){} }); }
+  else { el.select(); try{ document.execCommand('copy'); done(); }catch(e){} }
+}
+
 var currentLogbookId = null; // suit quelle fiche est ouverte, pour pouvoir la régénérer au changement de langue
 // Sparkline de poids (2 septembre) — SVG brut fait main, aucune librairie, juste pour repérer une
 // tendance d'un coup d'œil plutôt qu'en scrollant une liste de chiffres. weights = ordre
@@ -17921,7 +18115,7 @@ function qrcWebsite(){
   if(!w){ try{ if(typeof _vitrineRow!=='undefined' && _vitrineRow && _vitrineRow.links && _vitrineRow.links.website) w = _vitrineRow.links.website; }catch(e){} }
   return String(w||'').replace(/^https?:\/\//i,'').replace(/\/$/,'').slice(0,60);
 }
-function pickQrcLogo(){
+function pickQrcLogo(onDone){ // v6.55 — onDone : rappelé par la liste à partager (sinon : cartes QR)
   const isEn = currentLang==='en';
   if(!hasAccess('qrcBreederLogo')){ showToast(isEn?'Your logo on cards is for paid plans.':'Ton logo sur les cartes est réservé aux paliers payants.', 'error'); return; }
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
@@ -17932,7 +18126,7 @@ function pickQrcLogo(){
       const max = 400, k = Math.min(1, max/Math.max(img.width, img.height));
       const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width*k)); c.height = Math.max(1, Math.round(img.height*k));
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      try{ const du = c.toDataURL('image/png'); localStorage.setItem(QRC_LOGO_KEY, du); if(qrcPrefs.logoPos==='off'){ qrcPrefs.logoPos='tr'; saveQrcPrefs(); } renderQrCardsModal(); qrcUploadLogo(du); }
+      try{ const du = c.toDataURL('image/png'); localStorage.setItem(QRC_LOGO_KEY, du); if(typeof onDone==='function'){ qrcUploadLogo(du); onDone(); return; } if(qrcPrefs.logoPos==='off'){ qrcPrefs.logoPos='tr'; saveQrcPrefs(); } renderQrCardsModal(); qrcUploadLogo(du); }
       catch(e){ showToast(isEn?'Image too big for this phone. Try a smaller one.':'Image trop lourde pour ce téléphone. Essaie une plus petite.', 'error'); }
     }; img.onerror = ()=>showToast(isEn?'This file is not an image.':'Ce fichier n\'est pas une image.', 'error'); img.src = rd.result; };
     rd.readAsDataURL(f);
@@ -37548,7 +37742,7 @@ async function exportMorphMarketBulk(){
 
 /* ==================== ONGLET VENTES ==================== */
 var salesStatusFilter = 'forsale';
-var salesSortBy = 'name';
+var salesSortBy = (function(){ try{ return localStorage.getItem('locus_sales_sort_v1') || 'name'; }catch(e){ return 'name'; } })(); // v6.55
 
 /* ==================== FICHE CLIENT ==================== */
 // Dérivé automatiquement des ventes existantes (s.buyer/soldPrice/soldDate) — pas de ressaisie.
@@ -37970,8 +38164,13 @@ document.querySelectorAll('#sales-status-filters .filter-chip').forEach(btn=>{
 });
 document.getElementById('sales-sort-select').addEventListener('change', (e)=>{
   salesSortBy = e.target.value;
+  try{ localStorage.setItem('locus_sales_sort_v1', salesSortBy); }catch(err){} // v6.55
   renderSalesView();
 });
+(function restoreSalesSort(){ // v6.55
+  const el = document.getElementById('sales-sort-select'); if(!el) return;
+  if([].some.call(el.options, o=>o.value===salesSortBy)) el.value = salesSortBy; else salesSortBy = 'name';
+})();
 
 /* ==================== Mini-modale rapide (remplace window.prompt/confirm pour les actions fréquentes) ==================== */
 function showQuickModal(title, bodyHtml){
