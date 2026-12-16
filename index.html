@@ -2490,6 +2490,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           <input type="password" id="auth-password" data-i18n-placeholder="passwordLabel" placeholder="Mot de passe" autocomplete="current-password" style="flex:1;padding:10px;border-radius:8px;"/>
           <button type="button" class="sc-btn" id="auth-toggle-pw-btn" onclick="togglePasswordVisibility()" data-i18n="showPasswordBtn" style="flex-shrink:0;">👁️ Afficher</button>
         </div>
+        <div id="auth-heard-wrap"></div><!-- v6.54 — « Comment as-tu connu LOCUS ? » (facultatif, inscription seulement) -->
         <div id="auth-error" style="color:#e0554f;font-size:12px;margin-bottom:8px;display:none;"></div>
         <div style="display:flex;gap:8px;">
           <button class="sc-btn" style="flex:1;" onclick="handleAuthSignIn()" data-i18n="signInBtn">Se connecter</button>
@@ -2510,7 +2511,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no-store, donc jamais depuis le cache) ; si ça ne correspond pas, rechargement forcé une seule
    fois (garde anti-boucle via sessionStorage). IMPORTANT : incrémenter APP_VERSION ET le contenu
    de version.txt à chaque déploiement significatif, sinon ce mécanisme ne détecte jamais rien. */
-const APP_VERSION = '2026.09.01.6.53';
+const APP_VERSION = '2026.09.01.6.54';
 try{ if(window.Sentry && window.Sentry.setTag) window.Sentry.setTag('app_version', APP_VERSION); }catch(e){} // v6.49 — version de l'app dans les rapports d'erreur
 (function checkForNewVersion(){
   try{
@@ -4038,9 +4039,11 @@ async function tryRecoverSession(){
   finally{ _recovering = false; }
 }
 
-async function sbSignUp(email, password){
+async function sbSignUp(email, password, heardFrom){
   if(!sb) return { ok:false, error: sbInitError || 'Connexion au service indisponible.' };
-  const { data, error } = await sb.auth.signUp({ email, password });
+  // v6.54 — la source déclarée part avec l'inscription (métadonnées) ; handle_new_user la copie dans profiles.heard_from
+  const opts = (heardFrom && HEARD_FROM_IDS.includes(heardFrom)) ? { data:{ heard_from: heardFrom } } : undefined;
+  const { data, error } = await sb.auth.signUp(opts ? { email, password, options: opts } : { email, password });
   if(error) return { ok:false, error: error.message };
   return { ok:true, data };
 }
@@ -4261,11 +4264,52 @@ function requireAuthOrPrompt(){
   if(err){ err.textContent = isEn?'Sign in or create a free account to save your reptiles.':'Connecte-toi ou crée un compte gratuit pour enregistrer tes reptiles.'; err.style.display='block'; err.style.color = 'var(--gold)'; }
   return false;
 }
+// ===== v6.54 — « Comment as-tu connu LOCUS ? » =====
+// Facultatif, demandé seulement à la création du compte. Aucun pistage : c'est la personne qui répond.
+// Le tableau admin montre seulement des compteurs par source, jamais la réponse d'une personne.
+// Les mêmes valeurs sont permises côté serveur (contrainte profiles_heard_from_check + handle_new_user).
+var HEARD_FROM_IDS = ['instagram','tiktok','youtube','facebook','reddit','friend','search','seller','store_expo','other'];
+var LOCUS_CAME_FROM_KEY = 'locus_came_from_v1';
+function heardFromLabel(id, isEn){
+  const L = {
+    instagram:['Instagram','Instagram'], tiktok:['TikTok','TikTok'], youtube:['YouTube','YouTube'],
+    facebook:['Facebook','Facebook'], reddit:['Reddit','Reddit'],
+    friend:['Un ami ou un proche','A friend or family member'],
+    search:['Google ou une IA (ChatGPT, etc.)','Google or an AI (ChatGPT, etc.)'],
+    seller:['Un vendeur (carte QR, vitrine, transfert)','A seller (QR card, showcase, transfer)'],
+    store_expo:['Une animalerie ou une expo','A pet store or an expo'],
+    other:['Autre','Other'], none:['Pas répondu','No answer']
+  }[id];
+  return L ? (isEn ? L[1] : L[0]) : String(id);
+}
+// Arrivé par une page publique d'un utilisateur (transfert, vitrine, fiche, show, portée) : on présélectionne « Un vendeur ».
+(function rememberCameFromSeller(){
+  try{
+    const q = new URLSearchParams(location.search);
+    if(['transfer','vitrine','public','show','litter'].some(k=>q.get(k)) && !localStorage.getItem(LOCUS_CAME_FROM_KEY)) localStorage.setItem(LOCUS_CAME_FROM_KEY, 'seller');
+  }catch(e){}
+})();
+function renderAuthHeardFrom(){
+  const wrap = document.getElementById('auth-heard-wrap');
+  if(!wrap) return;
+  const isEn = currentLang==='en';
+  const prev = (document.getElementById('auth-heard-from')||{}).value;
+  let pre = prev || '';
+  if(!pre){ try{ pre = localStorage.getItem(LOCUS_CAME_FROM_KEY) || ''; }catch(e){} }
+  if(!HEARD_FROM_IDS.includes(pre)) pre = '';
+  wrap.innerHTML = '<label for="auth-heard-from" style="display:block;font-size:13px;color:var(--ink-dim);margin:0 0 4px;">'+
+      (isEn?'New here? How did you hear about LOCUS? (optional)':'Nouveau? Comment as-tu connu LOCUS? (facultatif)')+'</label>'+
+    '<select id="auth-heard-from" style="width:100%;margin-bottom:10px;padding:10px;border-radius:8px;font-size:15px;">'+
+      '<option value="">'+(isEn?'— Choose (optional) —':'— Choisir (facultatif) —')+'</option>'+
+      HEARD_FROM_IDS.map(id=>'<option value="'+id+'"'+(id===pre?' selected':'')+'>'+escapeHtml(heardFromLabel(id, isEn))+'</option>').join('')+
+    '</select>';
+}
 function openAuthModal(){
   const err = document.getElementById('auth-error');
   if(err){ err.style.display='none'; err.textContent=''; }
   updateAuthUI();
   try{ renderAuthDemoButton(); }catch(e){} // v5.86
+  try{ renderAuthHeardFrom(); }catch(e){} // v6.54
   document.getElementById('auth-overlay').style.display = 'flex';
 }
 function togglePasswordVisibility(){
@@ -4405,7 +4449,9 @@ async function handleAuthSignUp(){
   const password = document.getElementById('auth-password').value;
   if(!email || !password){ showAuthError(isEn?'Email and password required.':'Courriel et mot de passe requis.'); return; }
   if(password.length < 6){ showAuthError(isEn?'Password: 6 characters minimum.':'Mot de passe : 6 caractères minimum.'); return; }
-  const res = await sbSignUp(email, password);
+  let heard = '';
+  try{ const sel = document.getElementById('auth-heard-from'); heard = sel ? sel.value : ''; }catch(e){}
+  const res = await sbSignUp(email, password, heard);
   if(!res.ok){ showAuthError(res.error); return; }
   showAuthError('');
   showToast('✅ '+(isEn?'Account created — check your inbox (and spam / Promotions) for the confirmation email.':'Compte créé — vérifie ta boîte courriel (et tes indésirables / Promotions) pour le courriel de confirmation.'), 'success');
@@ -5901,6 +5947,17 @@ const ANNOUNCEMENTS = [
 ];
 
 const CHANGELOG = [
+  { version:'6.54', date:'2026-12-16',
+    title:{ fr:'🧭 Comment as-tu connu LOCUS?', en:'🧭 How did you hear about LOCUS?' },
+    changes:{
+      fr:[ '🧭 À la création d\'un compte, une question facultative : comment as-tu connu LOCUS? Ça nous aide à savoir où parler de l\'app. Aucun pistage : c\'est toi qui réponds, ou pas.',
+           '🖼 L\'image à partager montre maintenant l\'adresse locusscales.com sous le logo.',
+           'Gratuit.' ],
+      en:[ '🧭 When you create an account, an optional question: how did you hear about LOCUS? It helps us know where to talk about the app. No tracking: you answer, or you don\'t.',
+           '🖼 The share image now shows the locusscales.com address under the logo.',
+           'Free.' ]
+    }
+  },
   { version:'6.53', date:'2026-12-15',
     title:{ fr:'🃏 Cartes de collection : grande banque d\'attaques', en:'🃏 Collectible cards: big attack bank' },
     changes:{
@@ -16079,7 +16136,8 @@ function renderParentsShareCanvas(canvas, imgs, s, opts){
   if(shareLogoImg && shareLogoImg.complete && shareLogoImg.naturalWidth && !shareLogoImg.failed) ctx.drawImage(shareLogoImg, lx, ly, logoSize, logoSize);
   ctx.textBaseline = 'middle'; ctx.textAlign = 'right'; ctx.font = '700 26px '+font; ctx.fillStyle = '#ffffff';
   ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 8;
-  ctx.fillText('LOCUS Scales', lx-12, ly+logoSize/2);
+  ctx.fillText('LOCUS Scales', lx-12, ly+logoSize/2-10);
+  ctx.font = '500 18px '+font; ctx.fillText('locusscales.com', lx-12, ly+logoSize/2+16); // v6.54 — l'adresse, pour qui voit l'image partagée
   ctx.shadowBlur = 0; ctx.globalAlpha = 1; ctx.textAlign = 'left';
 }
 function loadShareFile(file){
@@ -16141,7 +16199,8 @@ function renderShareCanvas(canvas, img, s, opts){
   ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
   ctx.font = '700 30px '+font; ctx.fillStyle = '#ffffff';
   ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 8;
-  ctx.fillText('LOCUS Scales', lx-14, ly+logoSize/2);
+  ctx.fillText('LOCUS Scales', lx-14, ly+logoSize/2-11);
+  ctx.font = '500 20px '+font; ctx.fillText('locusscales.com', lx-14, ly+logoSize/2+18); // v6.54
   ctx.shadowBlur = 0; ctx.globalAlpha = 1; ctx.textAlign = 'left';
 }
 function ensureShareLogo(onReady){
@@ -41134,6 +41193,7 @@ async function openAdminOverview(){
       tile(tt.reptiles_7d, isEn?'reptiles added (7 d)':'reptiles ajoutés (7 j)', '')+
       tile(tt.bug_reports_open, isEn?'open bug reports':'bugs ouverts', (tt.bug_reports||0)+(isEn?' total':' au total'))+
     '</div>'+
+    adminHeardFromHtml(data.heard_from, isEn)+ // v6.54
     '<button class="sc-btn accent" style="width:100%;margin-bottom:6px;font-size:15px;" onclick="adminCopyEmails()">📋 '+(isEn?'Copy emails':'Copier les courriels')+' ('+adminMailableEmails().length+')</button>'+
     '<p style="font-size:12px;color:var(--ink-dim);margin:0 0 12px;">'+(isEn?'Confirmed accounts only, without unsubscribed ones or yours. Paste them in BCC.':'Comptes confirmés seulement, sans les désabonnés ni le tien. Colle-les en Cci.')+'</p>'+
     '<div id="admin-pick-bar">'+adminPickBarHtml()+'</div>'+ // v6.12 — envoi à une sélection
@@ -41145,6 +41205,18 @@ async function openAdminOverview(){
       ? 'Counts only — no prices, buyers or locations. Page visits are not measured (no analytics tool installed).'
       : 'Compteurs seulement — aucun prix, acheteur ni emplacement. Les visites de pages ne sont pas mesurées (aucun outil d\'analyse installé).')+'</p>'+
     '<p style="font-size:11px;color:var(--ink-dim);text-align:right;">'+(isEn?'Updated ':'Mis à jour ')+escapeHtml(String(data.generated_at||'').slice(0,16).replace('T',' '))+' UTC</p>';
+}
+// v6.54 — « Comment ils ont connu LOCUS » : compteurs par source, jamais par personne.
+function adminHeardFromHtml(hf, isEn){
+  hf = (hf && typeof hf==='object') ? hf : {};
+  const ids = HEARD_FROM_IDS.filter(id=>hf[id]>0).sort((a,b)=>hf[b]-hf[a]);
+  const answered = ids.reduce((n,id)=>n+Number(hf[id]||0), 0);
+  const none = Number(hf.none||0);
+  return '<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;">'+
+    '<div style="font-size:15px;font-weight:700;color:var(--gold);margin-bottom:6px;">🧭 '+(isEn?'How they heard about LOCUS':'Comment ils ont connu LOCUS')+'</div>'+
+    (ids.length ? ids.map(id=>'<div style="display:flex;justify-content:space-between;font-size:15px;padding:3px 0;"><span>'+escapeHtml(heardFromLabel(id, isEn))+'</span><b>'+Number(hf[id])+'</b></div>').join('') : '')+
+    '<div style="font-size:13px;color:var(--ink-dim);margin-top:4px;">'+answered+(isEn?' answered · ':' ont répondu · ')+none+(isEn?' no answer (incl. accounts created before 6.54)':' sans réponse (dont les comptes créés avant la 6.54)')+'</div>'+
+  '</div>';
 }
 // v5.77 — tri de la liste des membres du résumé admin : inscription la plus récente ou dernière connexion la plus récente.
 var adminSortMode = 'signup';
